@@ -26,7 +26,7 @@ export default function UserSessionBadge() {
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-[var(--color-border-inverse)] bg-[var(--color-surface-ink-soft)] px-4 py-2">
+    <div className="flex min-w-0 max-w-full items-center gap-3 rounded-2xl border border-[var(--color-border-inverse)] bg-[var(--color-surface-ink-soft)] px-4 py-2">
       <IconUserCircle size={28} className="shrink-0 text-[var(--color-accent-volt)]" aria-hidden="true" />
 
       <div className="min-w-0 leading-tight">
