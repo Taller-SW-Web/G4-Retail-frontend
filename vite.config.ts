@@ -2,14 +2,26 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import vercel from './vercel.json'
 
 /** Lo mínimo del proxy de desarrollo que se usa aquí, sin depender de los tipos de Node. */
 type ProxyConEventos = {
   on: (evento: 'proxyReq', manejador: (peticion: { removeHeader: (nombre: string) => void }) => void) => void
 }
 
+/**
+ * Las mismas cabeceras de seguridad que sirve Vercel (seguridad.md SEG-1), para que `vite preview`
+ * muestre en local cualquier recurso que la CSP bloquearía en producción.
+ */
+const cabecerasProduccion = Object.fromEntries(
+  vercel.headers.flatMap((regla) => regla.headers.map((c) => [c.key, c.value] as const)),
+)
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  preview: {
+    headers: cabecerasProduccion,
+  },
   server: {
     proxy: {
       '/api/v1/auth': {
