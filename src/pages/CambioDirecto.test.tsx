@@ -106,6 +106,7 @@ async function inspeccionarFila(indice: number) {
   consultar('B001-00000045')
   const botones = await screen.findAllByRole('button', { name: /Cambiar/ })
   fireEvent.click(botones[indice])
+  fireEvent.click(screen.getByLabelText('Cambio de talla'))
   fireEvent.click(screen.getByLabelText('Etiquetas colgantes originales intactas'))
   fireEvent.click(screen.getByLabelText('Prenda limpia y sin signos de uso'))
 }
@@ -230,5 +231,49 @@ describe('Cambio directo de prenda (F9)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Agregar/ }))
 
     expect(screen.getByText('No hay una prenda con el código NO-EXISTE.')).toBeTruthy()
+  })
+
+  describe('heurística S11', () => {
+    it('9.2: una factura recibe un mensaje propio y no se consulta', async () => {
+      abrir()
+
+      consultar('F001-00000045')
+
+      expect(await screen.findByText(/Las facturas no se cambian en mostrador/)).toBeTruthy()
+      expect(validarBoleta).not.toHaveBeenCalledWith('F001-00000045')
+      expect(screen.getByText('Boleta de la compra')).toBeTruthy()
+    })
+
+    it('9.4: el motivo no viene elegido y sin motivo el checklist está deshabilitado', async () => {
+      vi.mocked(validarBoleta).mockResolvedValue(EN_PLAZO)
+      abrir()
+      consultar('B001-00000045')
+      fireEvent.click((await screen.findAllByRole('button', { name: /Cambiar/ }))[1])
+
+      screen.getAllByRole('radio').forEach((r) => expect((r as HTMLInputElement).checked).toBe(false))
+      expect((screen.getByLabelText('Etiquetas colgantes originales intactas') as HTMLInputElement).disabled).toBe(true)
+      expect(screen.getByText('Elige el motivo del cambio para revisar la prenda.')).toBeTruthy()
+
+      fireEvent.click(screen.getByLabelText('Falla de fábrica'))
+      expect(screen.getByText('Caso de garantía')).toBeTruthy()
+    })
+
+    it('9.5: cada condición del checklist dice si es obligatoria u opcional', async () => {
+      await inspeccionarFila(1)
+
+      expect(screen.getAllByText('(obligatorio)')).toHaveLength(2)
+      expect(screen.getAllByText('(opcional)')).toHaveLength(1)
+      // Las dos obligatorias bastan para seguir: el empaque no bloquea.
+      expect(screen.getByLabelText('Prenda nueva')).toBeTruthy()
+    })
+
+    it('9.6: el motivo muestra el foco del teclado', async () => {
+      vi.mocked(validarBoleta).mockResolvedValue(EN_PLAZO)
+      abrir()
+      consultar('B001-00000045')
+      fireEvent.click((await screen.findAllByRole('button', { name: /Cambiar/ }))[1])
+
+      expect(screen.getByLabelText('Cambio de talla').closest('label')?.className).toContain('focus-within:ring-2')
+    })
   })
 })
