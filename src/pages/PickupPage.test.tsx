@@ -44,4 +44,30 @@ describe('PickupPage (RF-18)', () => {
     expect(screen.getByText('María González')).toBeTruthy()
     expect(screen.queryByText('Cliente Sin DNI')).toBeNull()
   })
+
+  it('heurística S11 7.3: un pedido que no está listo muestra su estado y cuándo llega', async () => {
+    vi.mocked(listarPickups).mockResolvedValue([
+      { ...base, pedidoId: 'PED-2026-08910', clienteNombre: 'María González', clienteDni: '45678912' },
+      {
+        ...base,
+        pedidoId: 'PED-2026-09001',
+        clienteNombre: 'Luis Paredes',
+        clienteDni: '70112233',
+        estado: 'EN_CAMINO_A_TIENDA',
+        fechaArriboTienda: '2026-12-12T15:00:00Z',
+      },
+    ])
+    render(
+      <MemoryRouter>
+        <PickupPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText('María González')
+
+    fireEvent.change(screen.getByLabelText(/Busca por DNI/), { target: { value: '70112233' } })
+
+    const aviso = screen.getByText(/PED-2026-09001/)
+    expect(aviso.textContent).toContain('en camino a la tienda')
+    expect(aviso.textContent).toContain('llega a esta tienda el 12/12')
+  })
 })

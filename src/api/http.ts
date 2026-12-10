@@ -8,12 +8,28 @@
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8080'
 
+/**
+ * Clave de suscripción del API Management de Retail (contrato v0.6.0 §2.8). Solo se envía si está
+ * configurada, es decir, cuando `VITE_API_URL` apunta al gateway del APIM. Identifica a la aplicación
+ * ante la pasarela; no reemplaza al token del vendedor.
+ */
+const APIM_KEY = import.meta.env.VITE_APIM_KEY?.trim() || null
+
+/** Cabeceras que necesita toda llamada al backend de Retail (no a otros módulos). */
+function cabecerasPasarela(): Record<string, string> {
+  return APIM_KEY ? { 'Ocp-Apim-Subscription-Key': APIM_KEY } : {}
+}
+
 /** Con `VITE_USE_MOCKS=false` la app llama a los servicios reales. Por defecto, simula. */
 export const USA_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false'
 
 /** El heartbeat es público y no depende del token de sesión. */
 export async function consultarSalud(signal: AbortSignal): Promise<boolean> {
-  const respuesta = await fetch(`${API_URL}/api/v1/retail/health`, { signal, cache: 'no-store' })
+  const respuesta = await fetch(`${API_URL}/api/v1/retail/health`, {
+    signal,
+    cache: 'no-store',
+    headers: cabecerasPasarela(),
+  })
   return respuesta.ok
 }
 
@@ -86,6 +102,7 @@ async function peticion<T>(
   }
   if (!esUrlAbsoluta) {
     cabeceras['X-Correlation-Id'] = crypto.randomUUID()
+    Object.assign(cabeceras, cabecerasPasarela())
   }
   if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
   if (tokenActual && !esUrlAbsoluta) cabeceras.Authorization = `Bearer ${tokenActual}`

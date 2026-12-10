@@ -53,8 +53,14 @@ export default function ExchangePage() {
 
   const consultar = async (evento: FormEvent) => {
     evento.preventDefault()
+    if (/^\s*F\d{3}-/i.test(boleta)) {
+      // Heurística S11, hallazgo 9.2: una factura no se cambia en mostrador; se dice por qué y qué hacer.
+      setError('Las facturas no se cambian en mostrador. Deriva al cliente a Postventa con su factura.')
+      setValidacion(null)
+      return
+    }
     if (!esBoletaValida(boleta)) {
-      setError('El comprobante debe tener el formato B001-00000045.')
+      setError('La boleta debe tener el formato B001-00000045.')
       setValidacion(null)
       return
     }
@@ -104,7 +110,7 @@ export default function ExchangePage() {
         >
           <label className="flex min-w-64 flex-1 flex-col gap-2">
             <span className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
-              <IconBarcode size={18} /> Boleta o factura de la compra
+              <IconBarcode size={18} /> Boleta de la compra
             </span>
             <input
               ref={campoBoleta}

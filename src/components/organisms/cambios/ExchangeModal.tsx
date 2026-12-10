@@ -31,10 +31,11 @@ interface ExchangeModalProps {
   onClose: () => void
 }
 
-const CHECKLIST: { campo: keyof InspeccionPrenda; etiqueta: string }[] = [
-  { campo: 'etiquetasIntactas', etiqueta: 'Etiquetas colgantes originales intactas' },
-  { campo: 'sinSignosUso', etiqueta: 'Prenda limpia y sin signos de uso' },
-  { campo: 'empaqueOriginal', etiqueta: 'Empaque o caja original apta' },
+/** Heurística S11, hallazgo 9.5: el vendedor ve de antemano qué condición bloquea el cambio. */
+const CHECKLIST: { campo: keyof InspeccionPrenda; etiqueta: string; obligatorio: boolean }[] = [
+  { campo: 'etiquetasIntactas', etiqueta: 'Etiquetas colgantes originales intactas', obligatorio: true },
+  { campo: 'sinSignosUso', etiqueta: 'Prenda limpia y sin signos de uso', obligatorio: true },
+  { campo: 'empaqueOriginal', etiqueta: 'Empaque o caja original apta', obligatorio: false },
 ]
 
 const ETIQUETA_TIPO = {
@@ -58,7 +59,8 @@ export default function ExchangeModal({
   onCambioRegistrado,
   onClose,
 }: ExchangeModalProps) {
-  const [motivo, setMotivo] = useState<MotivoCambio>('CAMBIO_TALLA')
+  // Heurística S11, hallazgo 9.4: sin motivo preseleccionado, para no registrar una falla como cambio.
+  const [motivo, setMotivo] = useState<MotivoCambio | null>(null)
   const [cantidad, setCantidad] = useState(1)
   const [inspeccion, setInspeccion] = useState<InspeccionPrenda>({
     etiquetasIntactas: false,
@@ -77,7 +79,9 @@ export default function ExchangeModal({
   const [error, setError] = useState<string | null>(null)
   const [registrado, setRegistrado] = useState<CambioRegistrado | null>(null)
 
-  const evaluacion = evaluarInspeccion(motivo, inspeccion)
+  const evaluacion = motivo
+    ? evaluarInspeccion(motivo, inspeccion)
+    : { puedeAprobar: false, faltantes: [], porGarantia: false }
   const productoDevuelto = useMemo(
     () => catalogo.find((p) => p.variants?.some((v) => v.sku === item.sku))?.id ?? null,
     [catalogo, item.sku],
@@ -85,6 +89,7 @@ export default function ExchangeModal({
   const resumen = resumirCambio({ productoId: productoDevuelto, cantidad, precioPagado: item.precioPagado }, nuevas)
   const pagoValido = pagoDiferenciaValido(medio, resumen.diferencia, recibido, referencia)
   const puedeConfirmar =
+    motivo !== null &&
     evaluacion.puedeAprobar &&
     nuevas.length > 0 &&
     resumen.tipo !== 'MENOR_VALOR' &&
@@ -118,6 +123,7 @@ export default function ExchangeModal({
   }
 
   const confirmar = async () => {
+    if (!motivo) return
     setProcesando(true)
     setError(null)
     try {
@@ -212,7 +218,7 @@ export default function ExchangeModal({
             {MOTIVOS.map((opcion) => (
               <label
                 key={opcion.valor}
-                className={`cursor-pointer rounded-lg border px-3 py-2 ${
+                className={`cursor-pointer rounded-lg border px-3 py-2 focus-within:ring-2 focus-within:ring-[var(--color-accent-signal)] focus-within:ring-offset-2 ${
                   motivo === opcion.valor
                     ? 'border-[var(--color-accent-signal)] bg-[var(--color-accent-signal-soft)] font-semibold'
                     : 'border-[var(--color-border-default)]'
@@ -252,16 +258,24 @@ export default function ExchangeModal({
         <fieldset>
           <legend className="mb-2 font-semibold">Estado físico de la prenda</legend>
           <div className="space-y-2">
-            {CHECKLIST.map(({ campo, etiqueta }) => (
-              <label key={campo} className="flex cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={inspeccion[campo]}
-                  onChange={(evento) => setInspeccion((actual) => ({ ...actual, [campo]: evento.target.checked }))}
-                  className="h-4 w-4"
-                />
-                {etiqueta}
-              </label>
+            {CHECKLIST.map(({ campo, etiqueta, obligatorio }) => (
+              <div key={campo} className="flex items-center gap-2">
+                <label className="flex cursor-pointer items-center gap-3">
+                  <input
+                    type="checkbox"
+                    checked={inspeccion[campo]}
+                    disabled={!motivo}
+                    onChange={(evento) => setInspeccion((actual) => ({ ...actual, [campo]: evento.target.checked }))}
+                    className="h-4 w-4"
+                  />
+                  {etiqueta}
+                </label>
+                <span
+                  className={`text-xs ${obligatorio ? 'font-semibold text-[var(--color-text-primary)]' : 'text-[var(--color-text-secondary)]'}`}
+                >
+                  {obligatorio ? '(obligatorio)' : '(opcional)'}
+                </span>
+              </div>
             ))}
           </div>
         </fieldset>
@@ -271,7 +285,8 @@ export default function ExchangeModal({
             Deriva la prenda a Postventa para revisión de garantía. En mostrador no se hace el cambio.
           </Alert>
         )}
-        {!evaluacion.puedeAprobar && !evaluacion.porGarantia && (
+        {!motivo && <p className="text-sm text-[var(--color-text-secondary)]">Elige el motivo del cambio para revisar la prenda.</p>}
+        {motivo && !evaluacion.puedeAprobar && !evaluacion.porGarantia && (
           <Alert tono="warning" title="No se puede aprobar el cambio">
             Falta: {evaluacion.faltantes.join(' · ')}
           </Alert>

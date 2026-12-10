@@ -22,6 +22,19 @@ const diaLocal = (iso: string) => {
  * F7: Entrega del Producto en Tienda Física / Pickup (RF-18, RF-19)
  * Asignado a: MAYLLE
  */
+const ESTADO_LEGIBLE: Record<string, string> = {
+  EN_PREPARACION: 'en preparación en el almacén',
+  EN_CAMINO_A_TIENDA: 'en camino a la tienda',
+  LISTO_PARA_RECOJO: 'listo para recojo',
+}
+
+function fechaCorta(iso: string): string {
+  const fecha = new Date(iso)
+  return Number.isNaN(fecha.getTime())
+    ? iso
+    : fecha.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit' })
+}
+
 export default function PickupPage() {
   const setPendientes = usePickupStore((s) => s.setPendientes)
   const [pedidos, setPedidos] = useState<PedidoPickup[] | null>(null)
@@ -55,7 +68,8 @@ export default function PickupPage() {
   const termino = busqueda.trim().toLowerCase()
   const coincide = (p: PedidoPickup) => !termino || (p.clienteDni ?? '').includes(termino) || p.pedidoId.toLowerCase().includes(termino)
   const visibles = listos.filter((p) => coincide(p) && (!fecha || diaLocal(p.fechaArriboTienda) === fecha))
-  const noDisponible = !!termino && pedidos?.some((p) => p.estado !== 'LISTO_PARA_RECOJO' && coincide(p))
+  // Heurística S11, hallazgo 7.3: decir en qué estado está el pedido, no solo que no se puede entregar.
+  const noDisponible = termino ? pedidos?.find((p) => p.estado !== 'LISTO_PARA_RECOJO' && coincide(p)) : undefined
 
   return (
     <div className="min-h-screen bg-[var(--color-surface-cloud)] p-6">
@@ -85,7 +99,9 @@ export default function PickupPage() {
 
         {noDisponible && (
           <Alert tono="warning">
-            El pedido se encuentra en camino o asignado a otra sede. No está disponible para entrega física en este local comercial
+            El pedido {noDisponible.pedidoId} está {ESTADO_LEGIBLE[noDisponible.estado]}
+            {noDisponible.fechaArriboTienda ? ` · llega a esta tienda el ${fechaCorta(noDisponible.fechaArriboTienda)}` : ''}.
+            Todavía no se puede entregar.
           </Alert>
         )}
 
