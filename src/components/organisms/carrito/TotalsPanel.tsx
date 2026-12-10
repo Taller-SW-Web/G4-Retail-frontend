@@ -72,7 +72,7 @@ export default function TotalsPanel({ resultado }: TotalsPanelProps) {
               value={inputCupon}
               onChange={(e) => setInputCupon(e.target.value.toUpperCase())}
               placeholder="Código del cupón"
-              className="flex-1 rounded-lg border border-[var(--color-border-default)] bg-white px-3 py-1.5 text-xs uppercase text-[var(--color-text-primary)] focus:border-[var(--color-action-primary)] focus:outline-none"
+              className="min-w-0 flex-1 rounded-lg border border-[var(--color-border-default)] bg-white px-3 py-1.5 text-xs uppercase text-[var(--color-text-primary)] focus:border-[var(--color-action-primary)] focus:outline-none"
             />
             <Button type="submit" variant="secondary" className="px-3 py-1.5 text-xs">
               Aplicar
