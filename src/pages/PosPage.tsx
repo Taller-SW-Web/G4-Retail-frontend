@@ -230,7 +230,7 @@ export default function PosPage({
       )}
 
       <section className="mx-auto mt-6 max-w-7xl">
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1.4fr)_420px] items-start">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px] xl:grid-cols-[minmax(0,1.4fr)_420px] items-start">
           <div className="space-y-6">
             <div className="rounded-2xl border border-[var(--color-border-default)] bg-white p-4 shadow-sm">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

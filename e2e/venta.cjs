@@ -53,6 +53,17 @@ async function main() {
       });
       try {
         await page.goto(`${origin}/pos`);
+        if (scenario === 'exito') {
+          // Responsive (rúbrica H6, UX): el POS no debe desbordar en horizontal en móvil, tableta ni escritorio.
+          await page.getByRole('button', {name:/Escanear código de prueba SKU-TEST:/}).waitFor();
+          for (const ancho of [375, 768, 1366]) {
+            await page.setViewportSize({width:ancho, height:900});
+            await page.waitForTimeout(200);
+            const desborde = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+            assert.ok(desborde <= 0, `Desborde horizontal de ${desborde}px a ${ancho}px`);
+          }
+          await page.setViewportSize({width:1280, height:720});
+        }
         await page.getByRole('button', {name:/Escanear código de prueba SKU-TEST:/}).click();
         await page.getByRole('button', {name:'Proceder al Cobro'}).click();
         await page.getByRole('button', {name:'Exacto',exact:true}).click();
