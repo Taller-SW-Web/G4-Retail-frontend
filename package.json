@@ -13,7 +13,7 @@
     "test:ci": "vitest run --reporter=default --reporter=junit --outputFile.junit=reports/vitest.xml"
   },
   "dependencies": {
-    "@tabler/icons-react": "^3.48.0",
+    "@tabler/icons-react": "^3.55.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.1",
