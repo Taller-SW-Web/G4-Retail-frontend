@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import vercel from '../../vercel.json'
 
 /**
- * seguridad.md SEG-1 (OWASP A02 Security Misconfiguration): el frontend publicado en Vercel envía
+ * seguridad.md SEG-6 (OWASP A02 Security Misconfiguration): el frontend publicado en Vercel envía
  * cabeceras de seguridad. Antes del Hito 6 no enviaba ninguna (ZAP: CSP, HSTS y anti-clickjacking ausentes).
  */
 const cabeceras: Record<string, string> = Object.fromEntries(

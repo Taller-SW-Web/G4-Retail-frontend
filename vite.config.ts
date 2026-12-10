@@ -10,7 +10,7 @@ type ProxyConEventos = {
 }
 
 /**
- * Las mismas cabeceras de seguridad que sirve Vercel (seguridad.md SEG-1), para que `vite preview`
+ * Las mismas cabeceras de seguridad que sirve Vercel (seguridad.md SEG-6), para que `vite preview`
  * muestre en local cualquier recurso que la CSP bloquearía en producción.
  */
 const cabecerasProduccion = Object.fromEntries(
