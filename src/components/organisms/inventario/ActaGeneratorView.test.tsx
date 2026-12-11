@@ -87,6 +87,18 @@ describe('ActaGeneratorView (RF-34)', () => {
     expect(screen.getByText('Esperando confirmación de Inventario')).toBeTruthy()
   })
 
+  it('CA-RF33-05: una prenda que Inventario rechazó no puede entrar al acta y lo dice', async () => {
+    vi.mocked(listarCuarentena).mockResolvedValue([
+      ...PRENDAS,
+      { ...PRENDAS[0], incidenciaId: 'inc-4', sku: 'PUM-L-BLA', estado: 'RECHAZADA_INVENTARIO' },
+    ])
+    render(<ActaGeneratorView />)
+
+    const casilla = (await screen.findByLabelText('Incluir PUM-L-BLA')) as HTMLInputElement
+    expect(casilla.disabled).toBe(true)
+    expect(screen.getByText('Rechazada por Inventario')).toBeTruthy()
+  })
+
   it('la casilla general selecciona todas las prendas que pueden entrar al acta', async () => {
     render(<ActaGeneratorView />)
     await screen.findByLabelText('Incluir POLTEC-M-BLA')

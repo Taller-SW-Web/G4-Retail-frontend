@@ -159,7 +159,11 @@ export default function ActaGeneratorView() {
                   <td className="p-3">{ETIQUETA_FALLA[prenda.tipoFalla]}</td>
                   <td className="p-3">{formatFecha(prenda.fechaReporte)}</td>
                   <td className="p-3 text-xs">
-                    {puedeEntrarAlActa(prenda) ? 'En cuarentena' : 'Esperando confirmación de Inventario'}
+                    {puedeEntrarAlActa(prenda)
+                      ? 'En cuarentena'
+                      : prenda.estado === 'RECHAZADA_INVENTARIO'
+                        ? 'Rechazada por Inventario'
+                        : 'Esperando confirmación de Inventario'}
                   </td>
                 </tr>
               ))}
