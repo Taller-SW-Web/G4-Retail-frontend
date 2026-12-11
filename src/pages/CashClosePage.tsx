@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { IconLogout, IconPrinter } from '@tabler/icons-react'
 import Button from '../components/atoms/Button'
@@ -7,7 +7,7 @@ import ConfirmDialog from '../components/molecules/ConfirmDialog'
 import DenominationCounter, { totalConteo, type Conteo } from '../components/organisms/caja/DenominationCounter'
 import CashMovementModal from '../components/organisms/caja/CashMovementModal'
 import ZReport from '../components/organisms/caja/ZReport'
-import { cerrarTurno, type ReporteZResponse } from '../api/caja'
+import { cerrarTurno, turnoActual, type ReporteZResponse } from '../api/caja'
 import { useAuthStore } from '../store/authStore'
 import { useCajaStore } from '../store/caja'
 import { formatCurrency } from '../lib/format'
@@ -32,6 +32,11 @@ export default function CashClosePage() {
   const caja = useCajaStore((store) => store.caja)
   const setCaja = useCajaStore((store) => store.setCaja)
   const setUltimoReporteZ = useCajaStore((store) => store.setUltimoReporteZ)
+
+  // Al entrar directo o recargar, el store está vacío: se consulta el turno en vez de darlo por cerrado.
+  useEffect(() => {
+    if (!caja) turnoActual().then(setCaja).catch(() => setCaja({ estado: 'CERRADA' }))
+  }, [caja, setCaja])
 
   const handleSalir = () => {
     salir()
@@ -92,6 +97,14 @@ export default function CashClosePage() {
           </Button>
         </div>
       </div>
+    )
+  }
+
+  if (caja === null) {
+    return (
+      <p role="status" className="mx-auto max-w-xl text-sm text-[var(--color-text-secondary)]">
+        Consultando el turno de caja…
+      </p>
     )
   }
 
