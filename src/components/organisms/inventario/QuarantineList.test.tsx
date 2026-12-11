@@ -21,6 +21,15 @@ const enCuarentena: ItemCuarentena = {
   estado: 'EN_CUARENTENA',
 }
 
+const rechazada: ItemCuarentena = {
+  ...pendiente,
+  incidenciaId: '7a1b2c3d-0000-0000-0000-000000000002',
+  sku: 'PUM-703441-04-BLA-L',
+  nombreProducto: 'Polo Puma L blanco',
+  estado: 'RECHAZADA_INVENTARIO',
+  motivoRechazo: 'HTTP 409: STOCK_INSUFICIENTE',
+}
+
 afterEach(() => cleanup())
 
 const fila = (texto: string) => screen.getByText(texto).closest('tr') as HTMLElement
@@ -59,5 +68,14 @@ describe('QuarantineList (F12 · RF-33)', () => {
   it('si la consulta falla, lo dice', () => {
     render(<QuarantineList items={[]} error="Servicio no disponible" />)
     expect(screen.getByRole('alert').textContent).toContain('Servicio no disponible')
+  })
+
+  it('CA-RF33-05: una incidencia que Inventario rechazó se muestra en tono de error y con el motivo de G6', () => {
+    render(<QuarantineList items={[rechazada]} />)
+
+    const filaRechazada = fila('Polo Puma L blanco')
+    const badge = within(filaRechazada).getByText('Rechazada por Inventario')
+    expect(badge.closest('[data-tone]')?.getAttribute('data-tone')).toBe('error')
+    expect(within(filaRechazada).getByText('HTTP 409: STOCK_INSUFICIENTE')).toBeTruthy()
   })
 })

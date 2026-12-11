@@ -13,6 +13,7 @@ type QuarantineListProps = {
 const ESTADOS: Record<EstadoIncidencia, { etiqueta: string; tono: 'warning' | 'error' | 'neutral' }> = {
   PENDIENTE_REPORTE: { etiqueta: 'Pendiente de Inventario', tono: 'warning' },
   EN_CUARENTENA: { etiqueta: 'En cuarentena', tono: 'error' },
+  RECHAZADA_INVENTARIO: { etiqueta: 'Rechazada por Inventario', tono: 'error' },
   DERIVADO_ALMACEN: { etiqueta: 'Derivado a almacén', tono: 'neutral' },
   BAJA_DEFINITIVA: { etiqueta: 'Baja definitiva', tono: 'neutral' },
 }
@@ -78,6 +79,9 @@ export default function QuarantineList({ items, cargando = false, error = null }
                 <td className="px-3 py-3 tabular-nums">{formatoFecha.format(new Date(item.fechaReporte))}</td>
                 <td className="px-3 py-3">
                   <Badge tone={estado.tono}>{estado.etiqueta}</Badge>
+                  {item.estado === 'RECHAZADA_INVENTARIO' && item.motivoRechazo && (
+                    <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{item.motivoRechazo}</p>
+                  )}
                 </td>
               </tr>
             )
