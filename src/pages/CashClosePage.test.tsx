@@ -3,11 +3,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import CashClosePage from './CashClosePage'
-import { cerrarTurno, registrarMovimiento } from '../api/caja'
+import { cerrarTurno, registrarMovimiento, turnoActual } from '../api/caja'
 import { useCajaStore } from '../store/caja'
 
 vi.mock('../api/caja', async (original) => ({
-  ...(await original<typeof import('../api/caja')>()), cerrarTurno: vi.fn(), registrarMovimiento: vi.fn(),
+  ...(await original<typeof import('../api/caja')>()), cerrarTurno: vi.fn(), registrarMovimiento: vi.fn(), turnoActual: vi.fn(),
 }))
 beforeEach(() => useCajaStore.setState({ caja: { estado: 'ABIERTA', turnoId: 'turno-1', saldoInicialEfectivo: 150 }, ultimoReporteZ: null }))
 afterEach(() => { cleanup(); vi.resetAllMocks(); useCajaStore.getState().reiniciar() })
@@ -43,4 +43,20 @@ it('RF-22: registrar un movimiento durante el arqueo no revela el saldo teórico
   expect(cerrarTurno).not.toHaveBeenCalled()
   expect(screen.queryByText(/185\.00/)).toBeNull()
   expect(screen.queryByText(/Efectivo estimado en gaveta/)).toBeNull()
+})
+
+it('al entrar directo o recargar, consulta el turno abierto en vez de darlo por cerrado', async () => {
+  useCajaStore.getState().reiniciar()
+  vi.mocked(turnoActual).mockResolvedValue({ estado: 'ABIERTA', turnoId: 'turno-9', saldoInicialEfectivo: 100 })
+  montar()
+  expect(screen.queryByText('No hay un turno de caja abierto en esta terminal')).toBeNull()
+  expect(await screen.findByRole('button', { name: 'Confirmar y cerrar caja' })).toBeTruthy()
+  expect(turnoActual).toHaveBeenCalledTimes(1)
+})
+
+it('si el backend confirma que no hay turno, invita a abrirlo desde la venta', async () => {
+  useCajaStore.getState().reiniciar()
+  vi.mocked(turnoActual).mockResolvedValue({ estado: 'CERRADA' })
+  montar()
+  expect(await screen.findByText('No hay un turno de caja abierto en esta terminal')).toBeTruthy()
 })
