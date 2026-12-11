@@ -13,8 +13,16 @@ import { ApiError, api, USA_MOCKS } from './http'
 
 export type TipoFalla = 'MANCHADO_PROBADOR' | 'COSTURA_ROTA' | 'EXTRAVIO_NO_UBICADO' | 'DEFECTO_FABRICA'
 
-/** `PENDIENTE_REPORTE` y `EN_CUARENTENA` son la cuarentena activa: bloquean la venta. */
-export type EstadoIncidencia = 'PENDIENTE_REPORTE' | 'EN_CUARENTENA' | 'DERIVADO_ALMACEN' | 'BAJA_DEFINITIVA'
+/**
+ * `PENDIENTE_REPORTE`, `EN_CUARENTENA` y `RECHAZADA_INVENTARIO` son la cuarentena activa: bloquean la venta.
+ * `RECHAZADA_INVENTARIO`: Inventario (G6) rechazó el reporte de forma definitiva (CA-RF33-05).
+ */
+export type EstadoIncidencia =
+  | 'PENDIENTE_REPORTE'
+  | 'EN_CUARENTENA'
+  | 'RECHAZADA_INVENTARIO'
+  | 'DERIVADO_ALMACEN'
+  | 'BAJA_DEFINITIVA'
 
 /** Motivos que ve el vendedor, en el orden en que se ofrecen (spec F12, RF-32). */
 export const TIPOS_FALLA: { valor: TipoFalla; etiqueta: string }[] = [
@@ -50,6 +58,8 @@ export interface ItemCuarentena {
   tipoFalla: TipoFalla
   fechaReporte: string
   estado: EstadoIncidencia
+  /** Motivo con que Inventario rechazó el reporte; solo en `RECHAZADA_INVENTARIO` (CA-RF33-05). */
+  motivoRechazo?: string | null
 }
 
 /** Código con el que el backend rechaza una prenda bloqueada en el carrito o el cambio (§5.4, §5.9). */

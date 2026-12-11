@@ -9,7 +9,12 @@ import { api, ApiError, USA_MOCKS } from './http'
 
 export type TipoFalla = 'MANCHADO_PROBADOR' | 'COSTURA_ROTA' | 'EXTRAVIO_NO_UBICADO' | 'DEFECTO_FABRICA'
 
-export type EstadoIncidencia = 'EN_CUARENTENA' | 'DERIVADO_ALMACEN' | 'BAJA_DEFINITIVA' | 'PENDIENTE_REPORTE'
+export type EstadoIncidencia =
+  | 'EN_CUARENTENA'
+  | 'DERIVADO_ALMACEN'
+  | 'BAJA_DEFINITIVA'
+  | 'PENDIENTE_REPORTE'
+  | 'RECHAZADA_INVENTARIO'
 
 export type TipoDestino = 'DEVOLUCION_CENTRAL' | 'BAJA_DEFINITIVA' | 'AJUSTE_PERDIDA'
 
