@@ -175,7 +175,9 @@ export default function PosPage({
 
   return (
     <main className="min-h-screen bg-[var(--color-surface-cloud)] px-4 py-6 lg:px-8">
-      {caja?.estado !== 'ABIERTA' && <ShiftOpenModal />}
+      {/* Solo se pide abrir caja cuando el backend confirma que no hay turno; mientras consulta
+          (caja === null) no se ofrece una apertura que terminaría en 409. */}
+      {caja?.estado === 'CERRADA' && <ShiftOpenModal />}
       <header className="mx-auto max-w-7xl rounded-2xl bg-[var(--color-surface-ink)] px-6 py-4 text-[var(--color-text-inverse)] shadow-lg">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -185,8 +187,8 @@ export default function PosPage({
 
           <div className="flex flex-wrap items-center gap-3">
             <UserSessionBadge />
-            <Badge tone={caja?.estado === 'ABIERTA' ? 'info' : 'warning'}>
-              {caja?.estado === 'ABIERTA' ? 'Caja abierta' : 'Caja cerrada'}
+            <Badge tone={caja === null ? 'neutral' : caja.estado === 'ABIERTA' ? 'info' : 'warning'}>
+              {caja === null ? 'Consultando caja…' : caja.estado === 'ABIERTA' ? 'Caja abierta' : 'Caja cerrada'}
             </Badge>
             {caja?.estado === 'ABIERTA' && caja.fechaHoraApertura && (
               <Badge tone="brand">
