@@ -70,12 +70,17 @@ export function registrarCliente(datos: ClienteAltaRapidaRequest): Promise<Clien
   return api.post<ClienteResponse>('/api/v1/retail/clientes', datos)
 }
 
-/** Deja la respuesta del backend en la forma corta que muestra el mostrador. */
-export function aClienteVenta(cliente: ClienteResponse): ClienteVenta {
+/**
+ * Deja la respuesta del backend en la forma corta que muestra el mostrador.
+ *
+ * El documento es el que digitó el vendedor, no el de la respuesta: Seguridad (G7) lo devuelve
+ * enmascarado (`*****234`) y ese valor no sirve para el comprobante ni para el pedido (RF-07).
+ */
+export function aClienteVenta(cliente: ClienteResponse, documentoDigitado: string): ClienteVenta {
   return {
     id: cliente.clienteId,
     tipoDocumento: cliente.tipoDocumento,
-    numeroDocumento: cliente.numeroDocumento,
+    numeroDocumento: documentoDigitado,
     nombre: cliente.nombreCompleto,
   }
 }
