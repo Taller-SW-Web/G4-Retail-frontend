@@ -39,6 +39,22 @@ describe('PersonalPage (F1 · RF-02)', () => {
     expect((await fila('VEN-A1B2C3')).getByRole('button', { name: 'Volver a vendedor' })).toBeTruthy()
   })
 
+  it('cancelar no cambia nada; confirmar regresa a vendedor', async () => {
+    vi.mocked(listarPersonal).mockResolvedValue([persona('SUP-001', 'SUPERVISOR')])
+    vi.mocked(cambiarPerfil).mockResolvedValue(persona('SUP-001', 'VENDEDOR'))
+    renderizar()
+
+    fireEvent.click((await fila('SUP-001')).getByRole('button', { name: 'Volver a vendedor' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(cambiarPerfil).not.toHaveBeenCalled()
+
+    fireEvent.click((await fila('SUP-001')).getByRole('button', { name: 'Volver a vendedor' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Volver a vendedor' }))
+    expect(await screen.findByText(/SUP-001 ahora es vendedor/)).toBeTruthy()
+    expect(cambiarPerfil).toHaveBeenCalledWith('id-SUP-001', 'VENDEDOR')
+  })
+
   it('no ofrece cambiar el perfil propio', async () => {
     vi.mocked(listarPersonal).mockResolvedValue([persona('VEN-002', 'SUPERVISOR', true)])
     renderizar()
