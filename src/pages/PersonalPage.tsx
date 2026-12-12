@@ -88,26 +88,29 @@ export default function PersonalPage() {
         )}
         {personal.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full text-left text-sm">
               <caption className="sr-only">Personal activo de la tienda</caption>
               <thead className="border-b border-[var(--color-border-default)] text-xs uppercase tracking-wide text-[var(--color-text-secondary)]">
                 <tr>
                   <th scope="col" className="px-3 py-2">Código</th>
                   <th scope="col" className="px-3 py-2">Perfil</th>
-                  <th scope="col" className="px-3 py-2">Registro</th>
                   <th scope="col" className="px-3 py-2"><span className="sr-only">Acción</span></th>
                 </tr>
               </thead>
               <tbody>
                 {personal.map((persona) => (
                   <tr key={persona.personalId} className="border-b border-[var(--color-border-default)] last:border-0">
-                    <td className="px-3 py-3 font-semibold">{persona.codigoVendedor}</td>
+                    <td className="px-3 py-3">
+                      <p className="font-semibold">{persona.codigoVendedor}</p>
+                      <p className="text-xs text-[var(--color-text-secondary)] tabular-nums">
+                        Desde {formatoFecha.format(new Date(persona.registradoEn))}
+                      </p>
+                    </td>
                     <td className="px-3 py-3">
                       <Badge tone={persona.perfilTienda === 'SUPERVISOR' ? 'info' : 'neutral'}>
                         {persona.perfilTienda === 'SUPERVISOR' ? 'Supervisor' : 'Vendedor'}
                       </Badge>
                     </td>
-                    <td className="px-3 py-3 tabular-nums">{formatoFecha.format(new Date(persona.registradoEn))}</td>
                     <td className="px-3 py-3 text-right">
                       {persona.propio ? (
                         <span className="text-[var(--color-text-secondary)]">Tú</span>
