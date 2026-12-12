@@ -33,7 +33,6 @@ export default function CodigoAccesoForm({ destino, onLogin }: CodigoAccesoFormP
           type="text"
           inputMode="numeric"
           autoComplete="one-time-code"
-          autoFocus
           required
           pattern="[0-9]{6}"
           maxLength={6}

@@ -59,4 +59,25 @@ describe('LoginPage con segundo factor (F1 · RF-01)', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(/código no es correcto/i)
     expect(screen.getByLabelText(/código de verificación/i)).toBeTruthy()
   })
+
+  it('deja pedir otro código', async () => {
+    await llegarAlCodigo()
+    fireEvent.click(screen.getByRole('button', { name: /enviar otro código/i }))
+    await waitFor(() => expect(solicitarCodigo).toHaveBeenCalledTimes(2))
+    expect(screen.getByLabelText(/código de verificación/i)).toBeTruthy()
+  })
+
+  it('con la verificación vencida vuelve a pedir la contraseña', async () => {
+    await llegarAlCodigo()
+    vi.mocked(solicitarCodigo).mockRejectedValue(new ApiError(401, { code: 'TOKEN_INVALIDO' }))
+    fireEvent.click(screen.getByRole('button', { name: /enviar otro código/i }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/vuelve a escribir tu contraseña/i)
+    expect(screen.getByLabelText(/contraseña/i)).toBeTruthy()
+  })
+
+  it('permite volver y usar otra cuenta', async () => {
+    await llegarAlCodigo()
+    fireEvent.click(screen.getByRole('button', { name: /usar otra cuenta/i }))
+    expect(screen.getByLabelText(/contraseña/i)).toBeTruthy()
+  })
 })

@@ -134,4 +134,43 @@ describe('renovación de la sesión', () => {
     expect(fetchFalso).not.toHaveBeenCalled()
     expect(useAuthStore.getState().refresco).toBe('refresco-2')
   })
+
+  it('al recargar con el token vencido, renueva y recupera la sesión', async () => {
+    window.localStorage.setItem('retail.token', token(-30, 'vencido'))
+    useAuthStore.setState({ token: null, refresco: null, perfil: null })
+    fetchFalso.mockImplementation(async (url) =>
+      String(url).endsWith('/auth/refresh')
+        ? json(200, { accessToken: nuevo, refreshToken: 'refresco-2', tokenType: 'Bearer', expiresIn: 900 })
+        : json(200, PERFIL),
+    )
+
+    await useAuthStore.getState().restaurarSesion()
+
+    expect(useAuthStore.getState().autenticado()).toBe(true)
+    expect(useAuthStore.getState().token).toBe(nuevo)
+  })
+
+  it.each([
+    ['rechaza el refresco, vuelve al login', () => Promise.resolve(json(401, { code: 'REFRESCO_INVALIDO' })), null],
+    ['no responde, conserva lo guardado', () => Promise.reject(new TypeError('sin red')), 'refresco-1'],
+  ])('al recargar con el token vencido, si G7 %s', async (_caso, respuesta, refrescoGuardado) => {
+    window.localStorage.setItem('retail.token', token(-30, 'vencido'))
+    useAuthStore.setState({ token: null, refresco: null, perfil: null })
+    fetchFalso.mockImplementation(respuesta)
+
+    await useAuthStore.getState().restaurarSesion()
+
+    expect(useAuthStore.getState().autenticado()).toBe(false)
+    expect(useAuthStore.getState().restaurando).toBe(false)
+    expect(window.localStorage.getItem('retail.refresco')).toBe(refrescoGuardado)
+  })
+
+  it('al salir, revoca el refresco en G7 y sale aunque G7 no responda', async () => {
+    fetchFalso.mockRejectedValue(new TypeError('sin red'))
+
+    useAuthStore.getState().salir()
+
+    expect(useAuthStore.getState().autenticado()).toBe(false)
+    await vi.waitFor(() => expect(llamadas('/auth/logout')).toHaveLength(1))
+  })
 })
