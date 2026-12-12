@@ -37,6 +37,7 @@ import { useAuthStore } from '../store/authStore'
 import { useCartStore } from '../store/cart'
 import { getCartItemCount, precioDeCobro, skuDeLinea } from '../lib/cart'
 import { useTotalesCarrito } from '../hooks/useTotalesCarrito'
+import { conNombrePromocion } from '../lib/nombrePromocion'
 import { formatCurrency } from '../lib/format'
 import { resolveScan, sampleBarcodes } from '../lib/scanner'
 import { productoDeVariante } from '../lib/catalog'
@@ -102,7 +103,8 @@ export default function PosPage({
   const cliente = useCartStore((store) => store.cliente)
   const cupon = useCartStore((store) => store.cupon)
   // RF-11: totales, promociones y cupones los calcula Retail con Productos (G6), §5.4.
-  const calculo = useTotalesCarrito(cart, cupon)
+  const campanas = useCampanasVigentes()
+  const calculo = conNombrePromocion(useTotalesCarrito(cart, cupon), campanas)
   const { totales } = calculo
 
   // F12 · RF-33: las prendas en cuarentena de la tienda se bloquean en el catálogo y en el lector.
@@ -120,7 +122,6 @@ export default function PosPage({
 
   const [detail, setDetail] = useState<{ product: Product; sku?: string } | null>(null)
   const samples = useMemo(() => sampleBarcodes(products), [products])
-  const campanas = useCampanasVigentes()
 
   useTurnoVigente(showPaymentModal)
 
