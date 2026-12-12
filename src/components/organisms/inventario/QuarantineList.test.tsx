@@ -76,6 +76,17 @@ describe('QuarantineList (F12 · RF-33)', () => {
     const filaRechazada = fila('Polo Puma L blanco')
     const badge = within(filaRechazada).getByText('Rechazada por Inventario')
     expect(badge.closest('[data-tone]')?.getAttribute('data-tone')).toBe('error')
-    expect(within(filaRechazada).getByText('HTTP 409: STOCK_INSUFICIENTE')).toBeTruthy()
+    expect(within(filaRechazada).getByText(/Inventario no tiene stock de esta prenda .*STOCK_INSUFICIENTE/)).toBeTruthy()
+  })
+
+  it('el motivo de G6 se muestra sin el JSON de la respuesta', () => {
+    const conMotivo = (motivoRechazo: string) => ({ ...rechazada, motivoRechazo })
+    const { rerender } = render(
+      <QuarantineList items={[conMotivo('HTTP 422: Inventory respondió {"status":422,"detail":"SKU desconocido"}')]} />,
+    )
+    expect(screen.getByText('SKU desconocido')).toBeTruthy()
+
+    rerender(<QuarantineList items={[conMotivo('HTTP 400: Inventory respondió Bad Request {"status":400}')]} />)
+    expect(screen.getByText('HTTP 400: Inventory respondió Bad Request')).toBeTruthy()
   })
 })

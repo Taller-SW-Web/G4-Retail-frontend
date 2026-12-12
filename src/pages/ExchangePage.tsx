@@ -15,7 +15,7 @@ import {
 } from '../api/cambiosApi'
 import { formatCurrency, formatFechaHora } from '../lib/format'
 import { listarCatalogo } from '../api/catalogoApi'
-import { turnoActual } from '../api/caja'
+import { useTurnoVigente } from '../hooks/useTurnoVigente'
 import { useCajaStore } from '../store/caja'
 import { useEstadoConexion } from '../hooks/useEstadoConexion'
 import type { Product } from '../types'
@@ -37,7 +37,6 @@ export default function ExchangePage() {
   const [itemEnCambio, setItemEnCambio] = useState<ItemCambiable | null>(null)
   const [catalogo, setCatalogo] = useState<Product[]>([])
   const caja = useCajaStore((store) => store.caja)
-  const setCaja = useCajaStore((store) => store.setCaja)
   const enLinea = useEstadoConexion()
   const turnoAbierto = caja?.estado === 'ABIERTA' && caja.turnoId && caja.terminalPos
   const motivoBloqueo = !enLinea
@@ -48,8 +47,8 @@ export default function ExchangePage() {
 
   useEffect(() => {
     listarCatalogo().then(setCatalogo).catch(() => setCatalogo([]))
-    if (!caja) turnoActual().then(setCaja).catch(() => setCaja({ estado: 'CERRADA' }))
-  }, [caja, setCaja])
+  }, [])
+  useTurnoVigente(itemEnCambio !== null)
 
   const consultar = async (evento: FormEvent) => {
     evento.preventDefault()

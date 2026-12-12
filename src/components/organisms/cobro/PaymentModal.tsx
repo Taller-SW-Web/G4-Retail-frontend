@@ -322,7 +322,7 @@ export default function PaymentModal({
               ))}
             </div>
             <p className="text-xs text-[var(--color-text-secondary)]">
-              Cliente: {cliente.nombre} · {cliente.tipoDocumento} {cliente.numeroDocumento}
+              Cliente: {cliente.nombre}{cliente.numeroDocumento && ` · ${cliente.tipoDocumento} ${cliente.numeroDocumento}`}
             </p>
             {errorComprobante && (
               <Alert tono="warning" className="px-3 py-2 text-xs">{errorComprobante}</Alert>

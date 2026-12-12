@@ -55,6 +55,12 @@ export default function ShiftOpenModal() {
       await abrirTurno(valor, TERMINAL_POS)
     } catch (fallo) {
       if (fallo instanceof ApiError && fallo.status === 409) {
+        // Otra persona abrió la caja mientras esta ventana estaba a la vista: se usa ese turno.
+        const turno = await turnoActual().catch(() => null)
+        if (turno?.estado === 'ABIERTA') {
+          setCaja(turno)
+          return
+        }
         setError('La terminal ya cuenta con un turno abierto. Debe cerrarlo antes de iniciar uno nuevo.')
       } else {
         setError('No se pudo abrir el turno. Intenta nuevamente.')

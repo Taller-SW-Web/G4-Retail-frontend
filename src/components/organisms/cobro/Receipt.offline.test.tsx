@@ -67,3 +67,17 @@ describe('Receipt — Comprobante en Contingencia Offline (RF-27 / CA-10-04)', (
     ).toBeTruthy()
   })
 })
+
+it('una venta sin cliente identificado no imprime la línea del documento', () => {
+  render(
+    <Receipt
+      venta={{
+        ...ventaContingenciaMock,
+        cliente: { id: 'sin-doc', nombre: 'Cliente General Mostrador', tipoDocumento: 'SIN_DOCUMENTO', numeroDocumento: '' },
+      }}
+      vista="venta"
+    />,
+  )
+  expect(screen.getByText(/Cliente General Mostrador/)).toBeTruthy()
+  expect(screen.queryByText(/SIN_DOCUMENTO/)).toBeNull()
+})
