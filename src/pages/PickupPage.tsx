@@ -12,6 +12,8 @@ import { listarPickups, type PedidoPickup } from '../api/pickupApi'
 import { ApiError } from '../api/http'
 import { usePickupStore } from '../store/pickup'
 
+export const REFRESCO_BANDEJA_MS = 30_000
+
 /** Fecha local `YYYY-MM-DD`, comparable con el valor de un input date. */
 const diaLocal = (iso: string) => {
   const d = new Date(iso)
@@ -59,6 +61,28 @@ export default function PickupPage() {
       vigente = false
     }
   }, [intento])
+
+  // Los pedidos los deja listos otro módulo: la bandeja se actualiza sola. Si un refresco falla, se
+  // conserva la lista que ya se ve.
+  useEffect(() => {
+    let vigente = true
+    const refrescar = () => {
+      listarPickups()
+        .then((lista) => {
+          if (!vigente) return
+          setPedidos(lista)
+          setError(null)
+        })
+        .catch(() => undefined)
+    }
+    const reloj = window.setInterval(refrescar, REFRESCO_BANDEJA_MS)
+    window.addEventListener('focus', refrescar)
+    return () => {
+      vigente = false
+      window.clearInterval(reloj)
+      window.removeEventListener('focus', refrescar)
+    }
+  }, [])
 
   const listos = pedidos?.filter((p) => p.estado === 'LISTO_PARA_RECOJO') ?? []
   useEffect(() => {

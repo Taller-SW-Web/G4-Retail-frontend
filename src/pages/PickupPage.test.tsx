@@ -70,4 +70,26 @@ describe('PickupPage (RF-18)', () => {
     expect(aviso.textContent).toContain('en camino a la tienda')
     expect(aviso.textContent).toContain('llega a esta tienda el 12/12')
   })
+
+  it('la bandeja se actualiza sola: un pedido que queda listo aparece sin recargar', async () => {
+    const maria = { ...base, pedidoId: 'PED-2026-08910', clienteNombre: 'María González', clienteDni: '45678912' }
+    vi.mocked(listarPickups).mockResolvedValueOnce([maria])
+    render(
+      <MemoryRouter>
+        <PickupPage />
+      </MemoryRouter>,
+    )
+    await screen.findByText('María González')
+
+    vi.mocked(listarPickups).mockRejectedValueOnce(new Error('sin red'))
+    fireEvent.focus(window)
+    vi.mocked(listarPickups).mockResolvedValueOnce([
+      maria,
+      { ...base, pedidoId: 'PED-2026-09100', clienteNombre: 'Pedido Nuevo', clienteDni: '70112233' },
+    ])
+    fireEvent.focus(window)
+
+    expect(await screen.findByText('Pedido Nuevo')).toBeTruthy()
+    expect(screen.getByText('María González')).toBeTruthy()
+  })
 })
