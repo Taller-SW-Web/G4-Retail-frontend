@@ -51,6 +51,10 @@ const MONTO_BOLETA_REQUIERE_DNI = 700
 const BILLETES = [50, 100, 200]
 
 /** RF-13 / RF-14 / RF-15 / RF-26 / RF-27: cobro presencial, creación de la orden y contingencia offline. */
+/** RF-13: referencias de voucher que simulan un pago con tarjeta rechazado (solo esas dos). */
+const REFERENCIAS_RECHAZADAS = ['0123456789', 'ABCDEFGHIJK']
+const MENSAJE_PAGO_RECHAZADO = 'Pago rechazado por fondos insuficientes'
+
 export default function PaymentModal({
   total,
   cliente,
@@ -104,6 +108,13 @@ export default function PaymentModal({
 
   async function confirmar() {
     if (enCurso.current || (!pendiente.current && (!pagoValido || errorComprobante))) return
+    // RF-13 (simulación para demostración): estas referencias de voucher se rechazan en el mostrador.
+    if (medio === 'TARJETA_POS' && REFERENCIAS_RECHAZADAS.includes(referencia.trim().toUpperCase())) {
+      pendiente.current = null
+      setReintento(false)
+      setError(MENSAJE_PAGO_RECHAZADO)
+      return
+    }
     enCurso.current = true
     setProcesando(true)
     setError(null)

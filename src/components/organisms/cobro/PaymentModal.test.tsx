@@ -47,6 +47,26 @@ it('RF-13: tarjeta exige referencia y cambiar de medio limpia los datos anterior
   expect(screen.getByPlaceholderText('OP-983120')).toHaveProperty('value', '')
 })
 
+it.each(['0123456789', 'abcdefghijk'])('RF-13: tarjeta con la referencia %s se rechaza por fondos insuficientes sin registrar la venta', (codigo) => {
+  const post = vi.spyOn(api, 'post')
+  montarCobro()
+  fireEvent.click(screen.getByRole('button', { name: 'Tarjeta / POS' }))
+  fireEvent.change(screen.getByPlaceholderText('OP-983120'), { target: { value: codigo } })
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar Pago y Finalizar' }))
+  expect(screen.getByText('Pago rechazado por fondos insuficientes')).toBeTruthy()
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('RF-13: otra referencia de tarjeta no se rechaza', async () => {
+  const post = vi.spyOn(api, 'post').mockRejectedValue(new ApiError(400, { detail: 'otro error' }))
+  montarCobro()
+  fireEvent.click(screen.getByRole('button', { name: 'Tarjeta / POS' }))
+  fireEvent.change(screen.getByPlaceholderText('OP-983120'), { target: { value: '01234567891' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar Pago y Finalizar' }))
+  await waitFor(() => expect(post).toHaveBeenCalled())
+  expect(screen.queryByText('Pago rechazado por fondos insuficientes')).toBeNull()
+})
+
 it('reintenta el mismo cobro y guarda la boleta emitida por Retail', async () => {
   // Cada clic hace un intento y un reintento automático: los dos primeros 503 agotan el primer clic.
   const post = vi.spyOn(api, 'post')
