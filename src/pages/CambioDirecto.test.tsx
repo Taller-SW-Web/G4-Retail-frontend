@@ -4,6 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import ExchangePage from './ExchangePage'
 import { registrarCambio, validarBoleta, type CambioRegistrado, type ValidacionCambio } from '../api/cambiosApi'
+import { calcularCarrito, type CalculoCarrito } from '../api/carritoApi'
+import { ApiError } from '../api/http'
 import { useCajaStore } from '../store/caja'
 import type { Product } from '../types'
 
@@ -12,6 +14,28 @@ vi.mock('../api/cambiosApi', async (importOriginal) => ({
   validarBoleta: vi.fn(),
   registrarCambio: vi.fn(),
 }))
+
+vi.mock('../api/carritoApi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/carritoApi')>()),
+  calcularCarrito: vi.fn(),
+}))
+
+const PRECIOS: Record<string, number> = { 'POLTEC-L-AZU': 59.9, 'POLTEC-S-BLA': 59.9, 'TOPDE-M-NEG': 89 }
+
+/** Cálculo del backend (§5.4) con un descuento de promoción opcional. */
+const cotizacion = (items: { sku: string; cantidad: number }[], descuentoTotal = 0): CalculoCarrito => {
+  const subtotalBruto = items.reduce((suma, i) => suma + PRECIOS[i.sku] * i.cantidad, 0)
+  return {
+    lineas: [],
+    subtotalBruto,
+    descuentoTotal,
+    totalPagar: subtotalBruto - descuentoTotal,
+    baseImponible: 0,
+    montoIgv: 0,
+    moneda: 'PEN',
+    advertencias: [],
+  }
+}
 
 const CATALOGO: Product[] = [
   {
@@ -76,6 +100,7 @@ const REGISTRADO: CambioRegistrado = {
 }
 
 beforeEach(() => {
+  vi.mocked(calcularCarrito).mockImplementation((p) => Promise.resolve(cotizacion(p.items)))
   useCajaStore.setState({ caja: { estado: 'ABIERTA', turnoId: 'turno-1', terminalPos: 'POS-01' } })
 })
 
@@ -212,6 +237,39 @@ describe('Cambio directo de prenda (F9)', () => {
       pagoDiferencia: { medioPago: 'EFECTIVO', montoRecibidoEfectivo: 30 },
       comprobante: { tipo: 'BOLETA' },
     })
+  })
+
+  it('con una promoción vigente cobra la diferencia que calcula el backend, no la de lista', async () => {
+    vi.mocked(calcularCarrito).mockImplementation((p) => Promise.resolve(cotizacion(p.items, 13.35)))
+    vi.mocked(registrarCambio).mockResolvedValue(REGISTRADO)
+    await inspeccionarFila(1)
+
+    await agregarPrenda('TOPDE-M-NEG')
+
+    expect(screen.getByText(/S\/ 13.35 de descuento por promoción/)).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Tarjeta'))
+    fireEvent.change(screen.getByLabelText('Referencia del voucher'), { target: { value: 'OP-1234' } })
+    fireEvent.click(screen.getByRole('button', { name: /Cobrar S\/ 15.75/ }))
+
+    await waitFor(() => expect(registrarCambio).toHaveBeenCalled())
+    expect(vi.mocked(registrarCambio).mock.calls[0][0].pagoDiferencia).toEqual({
+      medioPago: 'TARJETA_POS',
+      montoTarjeta: 15.75,
+      referenciaOperacion: 'OP-1234',
+    })
+  })
+
+  it('si no se puede cotizar, no deja confirmar y permite reintentar', async () => {
+    vi.mocked(calcularCarrito).mockRejectedValueOnce(new ApiError(503, { detail: 'Productos no responde' }))
+    await inspeccionarFila(1)
+    fireEvent.change(screen.getByLabelText('Prenda nueva'), { target: { value: 'TOPDE-M-NEG' } })
+    fireEvent.click(screen.getByRole('button', { name: /Agregar/ }))
+
+    expect(await screen.findByText(/Productos no responde/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Confirmar cambio' }).hasAttribute('disabled')).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('button', { name: /Cobrar S\/ 29.10/ })).toBeTruthy()
   })
 
   it('menor valor: se bloquea porque no hay vales ni devolución de dinero', async () => {

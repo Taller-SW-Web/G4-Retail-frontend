@@ -131,10 +131,12 @@ export default function Receipt({ venta, vista }: ReceiptProps) {
         <>
           <Separador />
           <div className="flex flex-col gap-0.5">
-            <p>
-              <span className="font-semibold">{cliente.tipoDocumento}:</span>{' '}
-              {cliente.numeroDocumento}
-            </p>
+            {cliente.numeroDocumento && (
+              <p>
+                <span className="font-semibold">{cliente.tipoDocumento}:</span>{' '}
+                {cliente.numeroDocumento}
+              </p>
+            )}
             <p>
               <span className="font-semibold">
                 {cliente.tipoDocumento === 'RUC' ? 'Razón social' : 'Cliente'}:
