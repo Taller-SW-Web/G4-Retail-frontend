@@ -35,7 +35,7 @@ import { useTurnoVigente } from '../hooks/useTurnoVigente'
 import { useCajaStore } from '../store/caja'
 import { useAuthStore } from '../store/authStore'
 import { useCartStore } from '../store/cart'
-import { getCartItemCount, skuDeLinea } from '../lib/cart'
+import { getCartItemCount, precioDeCobro, skuDeLinea } from '../lib/cart'
 import { useTotalesCarrito } from '../hooks/useTotalesCarrito'
 import { formatCurrency } from '../lib/format'
 import { resolveScan, sampleBarcodes } from '../lib/scanner'
@@ -354,7 +354,7 @@ export default function PosPage({
             talla: item.product.variants?.[0]?.size || 'U',
             color: item.product.variants?.[0]?.color || 'Estándar',
             cantidad: item.quantity,
-            precioUnitario: item.product.price,
+            precioUnitario: precioDeCobro(item, calculo.lineas),
           }))}
           vendedor={perfil?.codigoVendedor || 'VEN-001'}
           turnoId={caja.turnoId}

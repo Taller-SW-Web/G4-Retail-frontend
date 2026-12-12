@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addProductToCart, calcularTotales, getCartItemCount, getCartSubtotal, setCartItemQuantity } from './cart'
+import { addProductToCart, calcularTotales, getCartItemCount, getCartSubtotal, precioDeCobro, setCartItemQuantity } from './cart'
 import type { CartItem, Product } from '../types'
 
 const product: Product = {
@@ -50,5 +50,24 @@ describe('cart helpers', () => {
     expect(totales.subtotalBruto).toBe(200)
     expect(totales.descuentoTotal).toBe(0)
     expect(totales.totalPagar).toBe(200)
+  })
+})
+
+describe('precioDeCobro (RF-11, RF-27)', () => {
+  const item: CartItem = { product: { ...product, price: 79.9 }, quantity: 2 }
+
+  it('usa el precio por unidad con promoción, para que las líneas sumen el total cobrado', () => {
+    const precio = precioDeCobro(item, { 'sku-1': { cantidad: 2, precioFinal: 135.82 } })
+
+    expect(precio).toBe(67.91)
+    expect(precio * item.quantity).toBeCloseTo(135.82, 2)
+  })
+
+  it('sin cálculo de Retail usa el precio de lista, igual que el total estimado', () => {
+    expect(precioDeCobro(item, {})).toBe(79.9)
+  })
+
+  it('no usa un cálculo hecho para otra cantidad', () => {
+    expect(precioDeCobro(item, { 'sku-1': { cantidad: 1, precioFinal: 67.92 } })).toBe(79.9)
   })
 })
