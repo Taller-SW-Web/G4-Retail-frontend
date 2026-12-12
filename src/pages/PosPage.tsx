@@ -31,7 +31,7 @@ import ShiftOpenModal from '../components/organisms/caja/ShiftOpenModal'
 import ControlTowerMenu from '../components/organisms/control/ControlTowerMenu'
 import PromoBanner from '../components/molecules/PromoBanner'
 import { useCampanasVigentes } from '../hooks/useCampanasVigentes'
-import { turnoActual } from '../api/caja'
+import { useTurnoVigente } from '../hooks/useTurnoVigente'
 import { useCajaStore } from '../store/caja'
 import { useAuthStore } from '../store/authStore'
 import { useCartStore } from '../store/cart'
@@ -93,7 +93,6 @@ export default function PosPage({
 }: PosPageProps) {
   const navigate = useNavigate()
   const caja = useCajaStore((store) => store.caja)
-  const setCaja = useCajaStore((store) => store.setCaja)
 
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showCustomerModal, setShowCustomerModal] = useState(false)
@@ -123,9 +122,7 @@ export default function PosPage({
   const samples = useMemo(() => sampleBarcodes(products), [products])
   const campanas = useCampanasVigentes()
 
-  useEffect(() => {
-    turnoActual().then(setCaja).catch(() => setCaja({ estado: 'CERRADA' }))
-  }, [setCaja])
+  useTurnoVigente(showPaymentModal)
 
   // F6: la tecla F6 abre la consulta de pedidos sin dejar el teclado.
   useEffect(() => {

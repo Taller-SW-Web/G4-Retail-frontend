@@ -37,11 +37,21 @@ it('RF-20: abrir con S/150 actualiza el turno disponible para el POS', async () 
 })
 
 it('RF-20: un conflicto 409 informa que la terminal ya tiene un turno y no habilita otra apertura', async () => {
-  vi.mocked(abrirTurno).mockRejectedValue(new ApiError(409, { code: 'TURNO_YA_ABIERTO' }))
+  vi.mocked(abrirTurno).mockRejectedValue(new ApiError(409, { code: 'CAJA_YA_ABIERTA' }))
+  vi.mocked(turnoActual).mockResolvedValue({ estado: 'CERRADA' })
   render(<ShiftOpenModal />)
   fireEvent.change(screen.getByLabelText(/Fondo fijo inicial/), { target: { value: '150' } })
   fireEvent.click(screen.getByRole('button', { name: 'Confirmar apertura' }))
   expect(await screen.findByText(/La terminal ya cuenta con un turno abierto/)).toBeTruthy()
   expect(useCajaStore.getState().caja).toBeNull()
-  expect(turnoActual).not.toHaveBeenCalled()
+})
+
+it('RF-20: si otra persona ya abrió la caja de la tienda, el POS entra con ese turno', async () => {
+  const turno = { estado: 'ABIERTA' as const, turnoId: 'turno-de-angie', terminalPos: TERMINAL_POS }
+  vi.mocked(abrirTurno).mockRejectedValue(new ApiError(409, { code: 'CAJA_YA_ABIERTA' }))
+  vi.mocked(turnoActual).mockResolvedValue(turno)
+  render(<ShiftOpenModal />)
+  fireEvent.change(screen.getByLabelText(/Fondo fijo inicial/), { target: { value: '150' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Confirmar apertura' }))
+  await waitFor(() => expect(useCajaStore.getState().caja).toEqual(turno))
 })
