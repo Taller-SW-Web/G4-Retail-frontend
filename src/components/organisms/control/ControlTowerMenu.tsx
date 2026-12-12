@@ -176,7 +176,7 @@ export default function ControlTowerMenu() {
         <div
           role="dialog"
           aria-label="Torre de control del turno"
-          className="absolute right-0 top-full z-30 mt-2 flex max-h-[80vh] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-[var(--color-border-default)] bg-white text-[var(--color-text-primary)] shadow-lg"
+          className="absolute right-0 top-full z-30 mt-2 max-lg:fixed max-lg:inset-x-4 max-lg:top-4 max-lg:mx-auto max-lg:mt-0 flex max-h-[80vh] w-96 max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-[var(--color-border-default)] bg-white text-[var(--color-text-primary)] shadow-lg"
         >
           <header className="border-b border-[var(--color-border-default)] px-4 pt-3">
             <h2 className="font-heading text-lg uppercase">Torre de control</h2>

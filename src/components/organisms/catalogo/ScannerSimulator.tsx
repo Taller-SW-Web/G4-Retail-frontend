@@ -47,7 +47,7 @@ export default function ScannerSimulator({ onScan, samples = [] }: ScannerSimula
         Lector de códigos
       </h2>
 
-      <form onSubmit={submit} className="flex shrink-0 gap-2">
+      <form onSubmit={submit} className="flex gap-2 lg:shrink-0">
         <input
           ref={input}
           type="text"
@@ -57,7 +57,7 @@ export default function ScannerSimulator({ onScan, samples = [] }: ScannerSimula
           aria-label="Código de barras o SKU a escanear"
           placeholder="Código de barras o SKU"
           onChange={(event) => setCode(event.target.value)}
-          className="w-56 rounded-xl border border-[var(--color-border-default)] bg-white px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-accent-signal)] focus:ring-2 focus:ring-[var(--color-accent-signal-soft)]"
+          className="min-w-0 flex-1 lg:w-56 lg:flex-none rounded-xl border border-[var(--color-border-default)] bg-white px-4 py-3 text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-secondary)] focus:border-[var(--color-accent-signal)] focus:ring-2 focus:ring-[var(--color-accent-signal-soft)]"
         />
         <Button type="submit" variant="primary" disabled={!code.trim()}>
           Escanear
