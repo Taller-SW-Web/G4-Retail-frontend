@@ -12,6 +12,7 @@ import {
   IconPackageExport,
   IconReceipt2,
   IconSearch,
+  IconUsers,
 } from '@tabler/icons-react'
 import { Link, useNavigate } from 'react-router-dom'
 import Badge from '../components/atoms/Badge'
@@ -213,6 +214,16 @@ export default function PosPage({
                 >
                   <IconFileCertificate size={16} aria-hidden="true" />
                   Actas de merma
+                </Link>
+              )}
+              {esSupervisor && (
+                <Link
+                  to="/personal"
+                  title="Nombrar supervisores (F1)"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-surface-ink-soft)] px-2.5 py-1 text-[var(--color-text-inverse)]/80 transition-colors hover:text-[var(--color-text-inverse)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-signal)]"
+                >
+                  <IconUsers size={16} aria-hidden="true" />
+                  Personal
                 </Link>
               )}
             </nav>

@@ -6,6 +6,7 @@ import CashClosePage from '../pages/CashClosePage'
 import ReceiptPage from '../pages/ReceiptPage'
 import ExchangePage from '../pages/ExchangePage'
 import MermasPage from '../pages/MermasPage'
+import PersonalPage from '../pages/PersonalPage'
 import OrdersHistoryPage from '../pages/OrdersHistoryPage'
 import QuarantinePage from '../pages/QuarantinePage'
 import type { CartItem, Product } from '../types'
@@ -75,6 +76,8 @@ export default function AppRouter(props: AppRouterProps) {
         {/* RF-34: el acta de merma la emite solo el supervisor (contrato §5.12). */}
         <Route element={<ProtectedRoute rolesPermitidos={['SUPERVISOR']} />}>
           <Route path="/inventario/actas" element={<MermasPage />} />
+          {/* RF-02: el supervisor decide quién más lo es (contrato §5.1.1). */}
+          <Route path="/personal" element={<PersonalPage />} />
         </Route>
       </Route>
       <Route path="/" element={<Navigate to={props.isAuthenticated ? "/pos" : "/login"} replace />} />
