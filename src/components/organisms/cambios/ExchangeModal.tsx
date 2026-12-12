@@ -16,6 +16,7 @@ import {
 } from '../../../api/cambiosApi'
 import { evaluarInspeccion, MOTIVOS } from '../../../lib/inspeccion'
 import { pagoDiferenciaValido, resumirCambio, type PrendaElegida } from '../../../lib/cambioDirecto'
+import { useCotizacionCambio } from '../../../hooks/useCotizacionCambio'
 import { resolveScan } from '../../../lib/scanner'
 import { formatCurrency } from '../../../lib/format'
 import type { Product } from '../../../types'
@@ -86,12 +87,17 @@ export default function ExchangeModal({
     () => catalogo.find((p) => p.variants?.some((v) => v.sku === item.sku))?.id ?? null,
     [catalogo, item.sku],
   )
-  const resumen = resumirCambio({ productoId: productoDevuelto, cantidad, precioPagado: item.precioPagado }, nuevas)
+  const cotizacion = useCotizacionCambio(nuevas)
+  const resumen = resumirCambio(
+    { productoId: productoDevuelto, cantidad, precioPagado: item.precioPagado },
+    nuevas,
+    cotizacion.calculo?.totalPagar,
+  )
   const pagoValido = pagoDiferenciaValido(medio, resumen.diferencia, recibido, referencia)
   const puedeConfirmar =
     motivo !== null &&
     evaluacion.puedeAprobar &&
-    nuevas.length > 0 &&
+    cotizacion.calculo !== null &&
     resumen.tipo !== 'MENOR_VALOR' &&
     (resumen.tipo !== 'MAYOR_VALOR' || pagoValido) &&
     !procesando
@@ -184,7 +190,7 @@ export default function ExchangeModal({
   }
 
   const textoBoton =
-    resumen.tipo === 'MAYOR_VALOR'
+    cotizacion.calculo && resumen.tipo === 'MAYOR_VALOR'
       ? `Cobrar ${formatCurrency(resumen.diferencia)} y confirmar cambio`
       : 'Confirmar cambio'
 
@@ -330,7 +336,19 @@ export default function ExchangeModal({
               </ul>
             )}
 
-            {nuevas.length > 0 && (
+            {cotizacion.calculando && (
+              <p role="status" className="text-sm text-[var(--color-text-secondary)]">Calculando el precio vigente…</p>
+            )}
+            {cotizacion.error && (
+              <Alert tono="error" title="No se pudo calcular la diferencia">
+                {cotizacion.error}{' '}
+                <button type="button" className="font-semibold underline" onClick={cotizacion.reintentar}>
+                  Reintentar
+                </button>
+              </Alert>
+            )}
+
+            {cotizacion.calculo && (
               <dl aria-label="Resumen del cambio" className="space-y-1 rounded-lg bg-[var(--color-surface-cloud)] p-3">
                 <div className="flex justify-between">
                   <dt>Crédito de la prenda devuelta</dt>
@@ -340,6 +358,11 @@ export default function ExchangeModal({
                   <dt>Total de las prendas nuevas</dt>
                   <dd>{formatCurrency(resumen.totalNuevo)}</dd>
                 </div>
+                {cotizacion.calculo.descuentoTotal > 0 && (
+                  <p className="text-xs text-[var(--color-text-secondary)]">
+                    Incluye {formatCurrency(cotizacion.calculo.descuentoTotal)} de descuento por promoción
+                  </p>
+                )}
                 <div className="flex justify-between font-semibold">
                   <dt>Diferencia a cobrar</dt>
                   <dd>{formatCurrency(resumen.diferencia)}</dd>
@@ -350,14 +373,14 @@ export default function ExchangeModal({
               </dl>
             )}
 
-            {resumen.tipo === 'MENOR_VALOR' && nuevas.length > 0 && (
+            {cotizacion.calculo && resumen.tipo === 'MENOR_VALOR' && (
               <Alert tono="warning" title="Cambio de menor valor">
                 Las prendas nuevas cuestan menos que el crédito. No se emiten vales ni se devuelve dinero: elige
                 prendas de igual o mayor valor.
               </Alert>
             )}
 
-            {resumen.tipo === 'MAYOR_VALOR' && (
+            {cotizacion.calculo && resumen.tipo === 'MAYOR_VALOR' && (
               <fieldset className="space-y-2">
                 <legend className="mb-1 font-semibold">Cobro de la diferencia</legend>
                 <div className="flex gap-2">

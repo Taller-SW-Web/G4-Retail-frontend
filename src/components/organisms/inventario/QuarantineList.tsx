@@ -10,6 +10,12 @@ type QuarantineListProps = {
   error?: string | null
 }
 
+/** El motivo llega como lo respondió Inventario: se muestra el sentido del código, no el JSON. */
+function motivoLegible(motivo: string): string {
+  if (motivo.includes('STOCK_INSUFICIENTE')) return 'Inventario no tiene stock de esta prenda en la tienda (STOCK_INSUFICIENTE)'
+  return motivo.match(/"detail"\s*:\s*"([^"]+)"/)?.[1] ?? motivo.replace(/\s*\{.*$/s, '')
+}
+
 const ESTADOS: Record<EstadoIncidencia, { etiqueta: string; tono: 'warning' | 'error' | 'neutral' }> = {
   PENDIENTE_REPORTE: { etiqueta: 'Pendiente de Inventario', tono: 'warning' },
   EN_CUARENTENA: { etiqueta: 'En cuarentena', tono: 'error' },
@@ -80,7 +86,7 @@ export default function QuarantineList({ items, cargando = false, error = null }
                 <td className="px-3 py-3">
                   <Badge tone={estado.tono}>{estado.etiqueta}</Badge>
                   {item.estado === 'RECHAZADA_INVENTARIO' && item.motivoRechazo && (
-                    <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{item.motivoRechazo}</p>
+                    <p className="mt-1 text-xs text-[var(--color-text-secondary)]">{motivoLegible(item.motivoRechazo)}</p>
                   )}
                 </td>
               </tr>

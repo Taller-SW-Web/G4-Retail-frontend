@@ -36,9 +36,11 @@ const redondear = (monto: number) => Math.round(monto * 100) / 100
 export function resumirCambio(
   devuelto: { productoId: string | null; cantidad: number; precioPagado: number },
   nuevas: PrendaElegida[],
+  /** Total con promociones calculado por el backend; sin él se suman los precios de lista. */
+  totalCotizado?: number,
 ): ResumenCambio {
   const credito = redondear(devuelto.precioPagado * devuelto.cantidad)
-  const totalNuevo = redondear(nuevas.reduce((suma, p) => suma + p.precioUnitario * p.cantidad, 0))
+  const totalNuevo = redondear(totalCotizado ?? nuevas.reduce((suma, p) => suma + p.precioUnitario * p.cantidad, 0))
   const unidades = nuevas.reduce((suma, p) => suma + p.cantidad, 0)
   const mismoModelo =
     devuelto.productoId !== null &&
