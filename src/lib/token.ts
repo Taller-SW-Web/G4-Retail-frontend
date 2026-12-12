@@ -20,6 +20,14 @@ export function tokenVigente(token: string, ahoraMs: number = Date.now()): boole
   return claims.exp * 1000 > ahoraMs
 }
 
+/** Milisegundos que le quedan al token; `Infinity` si no declara `exp` y 0 si no se puede leer. */
+export function vigenciaRestanteMs(token: string, ahoraMs: number = Date.now()): number {
+  const claims = leerClaims(token)
+  if (claims === null) return 0
+  if (typeof claims.exp !== 'number') return Infinity
+  return Math.max(0, claims.exp * 1000 - ahoraMs)
+}
+
 function leerClaims(token: string): { exp?: unknown } | null {
   const partes = token.split('.')
   if (partes.length !== 3 || !partes[1]) return null

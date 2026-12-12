@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
-import { nombreDelToken } from './seguridad'
+import { nombreDelToken, type RespuestaLogin } from './seguridad'
 
 /** Carga el módulo con el login simulado activo, sin depender del .env local. */
 async function seguridadSimulada() {
@@ -39,7 +39,7 @@ describe('Seguridad API (F1)', () => {
 
     it('autentica satisfactoriamente con usuario semilla en modo mock', async () => {
       const { iniciarSesion } = await seguridadSimulada()
-      const res = await iniciarSesion('vendedor1@inkaathletics.pe', 'Retail2026!')
+      const res = (await iniciarSesion('vendedor1@inkaathletics.pe', 'Retail2026!')) as RespuestaLogin
       expect(res.accessToken).toBeDefined()
       expect(res.tokenType).toBe('Bearer')
     })

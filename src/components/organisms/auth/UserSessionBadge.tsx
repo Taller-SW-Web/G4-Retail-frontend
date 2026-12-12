@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { IconLogout, IconUserCircle } from '@tabler/icons-react'
 import { useAuthStore } from '../../../store/authStore'
+import { useCartStore } from '../../../store/cart'
 
 /**
  * Insignia de la sesión activa en la cabecera del mostrador (F1).
@@ -21,6 +22,9 @@ export default function UserSessionBadge() {
   if (!perfil) return null
 
   const handleSalir = () => {
+    // RF-03: la venta a medias no pasa al siguiente vendedor.
+    useCartStore.getState().vaciarCarrito()
+    useCartStore.getState().setCliente(null)
     salir()
     navigate('/login')
   }
