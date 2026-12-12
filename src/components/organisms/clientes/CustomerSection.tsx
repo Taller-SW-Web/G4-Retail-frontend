@@ -95,7 +95,7 @@ export default function CustomerSection({ cliente, onAsociarCliente }: CustomerS
     setBuscando(true)
     setAviso(null)
     try {
-      onAsociarCliente(aClienteVenta(await buscarCliente(tipo, documento)))
+      onAsociarCliente(aClienteVenta(await buscarCliente(tipo, documento), documento))
     } catch (fallo) {
       if (fallo instanceof ApiError && fallo.status === 404) {
         setAviso({
