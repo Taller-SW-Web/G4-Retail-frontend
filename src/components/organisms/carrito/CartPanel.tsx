@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { IconCash, IconClockPause, IconPlayerPause, IconShoppingCart, IconTrash } from '@tabler/icons-react'
+import { IconCash, IconClockPause, IconPlayerPause, IconShoppingCart, IconTrash, IconX } from '@tabler/icons-react'
 import Button from '../../atoms/Button'
 import ConfirmDialog from '../../molecules/ConfirmDialog'
 import EmptyState from '../../molecules/EmptyState'
@@ -23,6 +23,8 @@ interface CartPanelProps {
   onProceedToPayment?: () => void
   /** Totales ya calculados por el padre (PosPage), para no pedir el cálculo dos veces. */
   calculo?: ResultadoTotales
+  /** Cierra el panel inferior en pantallas angostas; en escritorio el botón no se muestra. */
+  onClose?: () => void
 }
 
 /**
@@ -34,7 +36,7 @@ interface CartPanelProps {
  * - Cálculo consolidado con fórmulas fiscales SUNAT e IGV 18%.
  * - Habilitación condicionada del botón de cobro (F5).
  */
-export default function CartPanel({ onProceedToPayment, calculo }: CartPanelProps) {
+export default function CartPanel({ onProceedToPayment, calculo, onClose }: CartPanelProps) {
   const items = useCartStore((s) => s.items)
   const cupon = useCartStore((s) => s.cupon)
   const vaciarCarrito = useCartStore((s) => s.vaciarCarrito)
@@ -56,16 +58,27 @@ export default function CartPanel({ onProceedToPayment, calculo }: CartPanelProp
       : null
 
   return (
-    <aside className="flex flex-col gap-3 rounded-2xl border border-[var(--color-border-default)] bg-white p-4 shadow-sm md:h-full md:min-h-0">
+    <aside className="flex flex-col gap-3 rounded-2xl border border-[var(--color-border-default)] bg-white p-4 shadow-sm max-lg:max-h-[90dvh] max-lg:w-full max-lg:overflow-y-auto max-lg:rounded-b-none max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] lg:h-full lg:min-h-0">
       {/* Encabezado */}
       <header className="space-y-2.5">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
           <h2 className="font-heading text-lg uppercase tracking-wide text-[var(--color-text-primary)]">
             Carrito de Venta
           </h2>
-          <span className="rounded-full bg-[var(--color-surface-cloud-subtle)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-text-primary)]">
+          <span className="ml-auto rounded-full bg-[var(--color-surface-cloud-subtle)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-text-primary)]">
             {totalPrendas} {totalPrendas === 1 ? 'prenda' : 'prendas'}
           </span>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar carrito"
+              title="Cerrar carrito"
+              className="flex h-10 w-10 items-center justify-center rounded-lg text-[var(--color-text-primary)] transition-colors hover:bg-[var(--color-surface-cloud-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-signal)] lg:hidden"
+            >
+              <IconX size={22} aria-hidden />
+            </button>
+          )}
         </div>
 
         {/* Barra de Acciones de Mostrador (RF-10) */}
@@ -74,7 +87,7 @@ export default function CartPanel({ onProceedToPayment, calculo }: CartPanelProp
             type="button"
             variant="secondary"
             onClick={() => setDialogo('espera')}
-            className="gap-1.5 px-2.5 py-1 text-xs"
+            className="gap-1.5 px-2.5 py-1 max-lg:min-h-10 text-xs max-lg:text-xs!"
           >
             <IconClockPause size={15} />
             En Espera ({carritosEnEspera.length})
@@ -85,7 +98,7 @@ export default function CartPanel({ onProceedToPayment, calculo }: CartPanelProp
             variant="secondary"
             disabled={items.length === 0}
             onClick={() => setDialogo('pausar')}
-            className="gap-1.5 px-2.5 py-1 text-xs"
+            className="gap-1.5 px-2.5 py-1 max-lg:min-h-10 text-xs max-lg:text-xs!"
           >
             <IconPlayerPause size={15} />
             Pausar
@@ -96,7 +109,7 @@ export default function CartPanel({ onProceedToPayment, calculo }: CartPanelProp
             variant="outline"
             disabled={items.length === 0}
             onClick={() => setDialogo('limpiar')}
-            className="ml-auto gap-1.5 px-2.5 py-1 text-xs text-[var(--color-error)] hover:bg-[var(--color-error-bg)] hover:border-[var(--color-error)]"
+            className="ml-auto gap-1.5 px-2.5 py-1 max-lg:min-h-10 text-xs max-lg:text-xs! text-[var(--color-error)] hover:bg-[var(--color-error-bg)] hover:border-[var(--color-error)]"
           >
             <IconTrash size={15} />
             Vaciar
@@ -105,7 +118,7 @@ export default function CartPanel({ onProceedToPayment, calculo }: CartPanelProp
       </header>
 
       {/* Lista de Líneas con scroll interno */}
-      <div className="flex-1 max-h-52 md:max-h-60 overflow-y-auto space-y-2 pr-1">
+      <div className="flex-1 max-lg:min-h-24 lg:max-h-60 overflow-y-auto space-y-2 pr-1">
         {items.length === 0 ? (
           <EmptyState
             icon={<IconShoppingCart size={24} className="text-[var(--color-text-secondary)]" />}

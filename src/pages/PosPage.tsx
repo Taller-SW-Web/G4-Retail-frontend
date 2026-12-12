@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   IconAlertTriangle,
   IconArrowsExchange,
@@ -12,6 +12,7 @@ import {
   IconPackageExport,
   IconReceipt2,
   IconSearch,
+  IconShoppingCart,
   IconUsers,
 } from '@tabler/icons-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -122,6 +123,31 @@ export default function PosPage({
   const [showDiscrepancyModal, setShowDiscrepancyModal] = useState(false)
 
   const [detail, setDetail] = useState<{ product: Product; sku?: string } | null>(null)
+  // F4 (UI §3.1): en pantallas angostas el carrito se abre como panel inferior desde la barra fija.
+  const [carritoAbierto, setCarritoAbierto] = useState(false)
+  const panelCarrito = useRef<HTMLDivElement>(null)
+  const totalPrendas = getCartItemCount(cart)
+
+  useEffect(() => {
+    if (!carritoAbierto) return
+    const anterior = document.activeElement as HTMLElement | null
+    panelCarrito.current?.focus()
+    document.body.classList.add('max-lg:overflow-hidden')
+    const alPulsar = (evento: KeyboardEvent) => {
+      // Con un diálogo del carrito encima (pausar, en espera, vaciar), Escape solo cierra ese diálogo.
+      if (evento.key === 'Escape' && !panelCarrito.current?.querySelector('[role="dialog"]')) {
+        setCarritoAbierto(false)
+      }
+    }
+    // En captura: se evalúa antes de que el diálogo de encima se desmonte.
+    document.addEventListener('keydown', alPulsar, true)
+    return () => {
+      document.body.classList.remove('max-lg:overflow-hidden')
+      document.removeEventListener('keydown', alPulsar, true)
+      anterior?.focus()
+    }
+  }, [carritoAbierto])
+
   const samples = useMemo(() => sampleBarcodes(products), [products])
 
   useTurnoVigente(showPaymentModal)
@@ -173,7 +199,7 @@ export default function PosPage({
   }
 
   return (
-    <main className="min-h-screen bg-[var(--color-surface-cloud)] px-4 py-6 lg:px-8">
+    <main className="min-h-screen bg-[var(--color-surface-cloud)] px-4 pt-6 pb-28 lg:px-8 lg:pb-6">
       {/* Solo se pide abrir caja cuando el backend confirma que no hay turno; mientras consulta
           (caja === null) no se ofrece una apertura que terminaría en 409. */}
       {caja?.estado === 'CERRADA' && <ShiftOpenModal />}
@@ -194,7 +220,7 @@ export default function PosPage({
                 Turno desde {new Date(caja.fechaHoraApertura).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}
               </Badge>
             )}
-            <nav aria-label="Otras pantallas del mostrador" className="flex flex-wrap items-center gap-2 border-l border-[var(--color-border-inverse)] pl-3 text-xs font-semibold">
+            <nav aria-label="Otras pantallas del mostrador" className="flex items-center gap-2 text-xs font-semibold max-sm:order-last max-sm:w-full max-sm:overflow-x-auto max-sm:pb-1 max-sm:*:shrink-0 max-lg:*:py-2 sm:flex-wrap lg:border-l lg:border-[var(--color-border-inverse)] lg:pl-3">
               {ACCESOS.map(({ to, etiqueta, Icono, titulo }) => (
                 <Link
                   key={to}
@@ -284,9 +310,10 @@ export default function PosPage({
 
             <ScannerSimulator onScan={scan} samples={samples} />
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            {/* En móvil se omiten: el catálogo ya muestra los resultados y la barra fija, unidades y total. */}
+            <div className="hidden gap-4 sm:grid sm:grid-cols-3">
               <StatCard icon={<IconPackage size={18} />} label="Resultados" value={products.length} tone="signal" />
-              <StatCard icon={<IconClipboardList size={18} />} label="Unidades en carrito" value={getCartItemCount(cart)} tone="volt" />
+              <StatCard icon={<IconClipboardList size={18} />} label="Unidades en carrito" value={totalPrendas} tone="volt" />
               <StatCard icon={<IconReceipt2 size={18} />} label="Total" value={formatCurrency(totales.totalPagar)} tone="action" />
             </div>
 
@@ -319,19 +346,47 @@ export default function PosPage({
             </div>
           </div>
 
-          <div className="lg:sticky lg:top-6 space-y-4">
+          <div
+            ref={panelCarrito}
+            tabIndex={-1}
+            {...(carritoAbierto && { role: 'dialog', 'aria-modal': true, 'aria-label': 'Carrito de venta' })}
+            onMouseDown={(evento) => evento.target === evento.currentTarget && setCarritoAbierto(false)}
+            className={`focus:outline-none lg:sticky lg:top-6 ${
+              carritoAbierto ? 'max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:flex max-lg:items-end max-lg:bg-surface-ink/60' : 'max-lg:hidden'
+            }`}
+          >
             <CartPanel
               items={cart}
               subtotal={subtotal}
               onIncrease={increaseQuantity}
               onDecrease={decreaseQuantity}
               onRemove={removeFromCart}
-              onProceedToPayment={() => setShowPaymentModal(true)}
+              onProceedToPayment={() => {
+                setCarritoAbierto(false)
+                setShowPaymentModal(true)
+              }}
+              onClose={() => setCarritoAbierto(false)}
               calculo={calculo}
             />
           </div>
         </div>
       </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--color-border-default)] bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg lg:hidden">
+        <Button
+          variant="primary"
+          aria-haspopup="dialog"
+          aria-expanded={carritoAbierto}
+          className="w-full gap-2 py-3"
+          onClick={() => setCarritoAbierto(true)}
+        >
+          <IconShoppingCart size={20} aria-hidden="true" />
+          <span>
+            Ver carrito ({totalPrendas})
+          </span>
+          <span className="ml-auto text-lg font-bold tabular-nums">{formatCurrency(totales.totalPagar)}</span>
+        </Button>
+      </div>
 
       {detail ? (
         <ProductDetailModal
