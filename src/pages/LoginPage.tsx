@@ -1,5 +1,6 @@
 import { IconAlertTriangle, IconLock, IconUser } from '@tabler/icons-react'
 import { useEffect, useState, type FormEvent } from 'react'
+import CodigoAccesoForm from '../components/organisms/auth/CodigoAccesoForm'
 import Button from '../components/atoms/Button'
 import { USAR_AUTH_MOCK } from '../api/seguridad'
 import { useAuthStore } from '../store/authStore'
@@ -24,6 +25,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   const entrar = useAuthStore((estado) => estado.entrar)
   const cargando = useAuthStore((estado) => estado.cargando)
   const error = useAuthStore((estado) => estado.error)
+  const desafio = useAuthStore((estado) => estado.desafio)
 
   // La restauracion de la sesion guardada es asincrona, asi que el router alcanza a traer al
   // vendedor hasta aqui. Si ya tiene sesion valida, se le devuelve al mostrador sin pedirle nada.
@@ -65,49 +67,53 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
               <h2 className="font-heading mt-2 text-3xl uppercase text-[var(--color-text-primary)]">Iniciar sesión</h2>
             </div>
 
-            <form className="space-y-5" onSubmit={enviar}>
-              <label className="block">
-                <span className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
-                  <IconUser size={16} /> Correo
-                </span>
-                <input
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={correo}
-                  onChange={(evento) => setCorreo(evento.target.value)}
-                  className="w-full rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-cloud)] px-4 py-3 outline-none transition focus:border-[var(--color-accent-signal)] focus:ring-2 focus:ring-[var(--color-accent-signal-soft)]"
-                />
-              </label>
+            {desafio ? (
+              <CodigoAccesoForm destino={desafio.destino} onLogin={onLogin} />
+            ) : (
+              <form className="space-y-5" onSubmit={enviar}>
+                <label className="block">
+                  <span className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
+                    <IconUser size={16} /> Correo
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="username"
+                    value={correo}
+                    onChange={(evento) => setCorreo(evento.target.value)}
+                    className="w-full rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-cloud)] px-4 py-3 outline-none transition focus:border-[var(--color-accent-signal)] focus:ring-2 focus:ring-[var(--color-accent-signal-soft)]"
+                  />
+                </label>
 
-              <label className="block">
-                <span className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
-                  <IconLock size={16} /> Contraseña
-                </span>
-                <input
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={clave}
-                  onChange={(evento) => setClave(evento.target.value)}
-                  className="w-full rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-cloud)] px-4 py-3 outline-none transition focus:border-[var(--color-accent-signal)] focus:ring-2 focus:ring-[var(--color-accent-signal-soft)]"
-                />
-              </label>
+                <label className="block">
+                  <span className="mb-2 flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
+                    <IconLock size={16} /> Contraseña
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={clave}
+                    onChange={(evento) => setClave(evento.target.value)}
+                    className="w-full rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-cloud)] px-4 py-3 outline-none transition focus:border-[var(--color-accent-signal)] focus:ring-2 focus:ring-[var(--color-accent-signal-soft)]"
+                  />
+                </label>
 
-              {error && (
-                <p
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-[var(--color-error)] bg-[var(--color-error-bg)] px-4 py-3 text-sm text-[var(--color-error)]"
-                >
-                  <IconAlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>{error}</span>
-                </p>
-              )}
+                {error && (
+                  <p
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-[var(--color-error)] bg-[var(--color-error-bg)] px-4 py-3 text-sm text-[var(--color-error)]"
+                  >
+                    <IconAlertTriangle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                    <span>{error}</span>
+                  </p>
+                )}
 
-              <Button type="submit" className="w-full py-3" disabled={cargando}>
-                {cargando ? 'Verificando…' : 'Entrar al mostrador'}
-              </Button>
-            </form>
+                <Button type="submit" className="w-full py-3" disabled={cargando}>
+                  {cargando ? 'Verificando…' : 'Entrar al mostrador'}
+                </Button>
+              </form>
+            )}
           </div>
         </div>
       </section>

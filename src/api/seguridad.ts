@@ -29,15 +29,52 @@ export interface Perfil {
   activo: boolean
 }
 
-export async function iniciarSesion(correo: string, clave: string): Promise<RespuestaLogin> {
+/** La cuenta tiene segundo factor: todavía no hay token (contrato de G7, `DesafioMfa`). */
+export interface DesafioMfa {
+  mfaRequerido: true
+  challengeToken: string
+}
+
+export function esDesafioMfa(respuesta: RespuestaLogin | DesafioMfa): respuesta is DesafioMfa {
+  return 'mfaRequerido' in respuesta && respuesta.mfaRequerido === true
+}
+
+export async function iniciarSesion(correo: string, clave: string): Promise<RespuestaLogin | DesafioMfa> {
   if (USAR_AUTH_MOCK) return loginSimulado(correo, clave)
 
   // Con Seguridad real solo G7 autentica: si rechaza o no responde, el error llega a la pantalla
   // de login. Los usuarios semilla existen únicamente en el modo simulado.
-  return api.post<RespuestaLogin>(`${AUTH_URL}/api/v1/auth/login`, {
+  return api.post<RespuestaLogin | DesafioMfa>(`${AUTH_URL}/api/v1/auth/login`, {
     correo: correo.trim().toLowerCase(),
     contrasena: clave,
   })
+}
+
+/** G7 envía el código de 6 dígitos al correo de la cuenta y devuelve el destino enmascarado. */
+export async function solicitarCodigo(challengeToken: string): Promise<string | null> {
+  const envio = await api.post<{ destinoEnmascarado?: string }>(`${AUTH_URL}/api/v1/auth/otp/solicitar`, {
+    challengeToken,
+    canal: 'EMAIL',
+  })
+  return envio.destinoEnmascarado ?? null
+}
+
+export function verificarCodigo(challengeToken: string, codigo: string): Promise<RespuestaLogin> {
+  return api.post<RespuestaLogin>(`${AUTH_URL}/api/v1/auth/otp/verificar`, { challengeToken, codigo })
+}
+
+/** RF-03: canjea el refresco por un par nuevo. G7 acepta cada refresco una sola vez. */
+export function renovarToken(refreshToken: string): Promise<RespuestaLogin> {
+  return api.post<RespuestaLogin>(`${AUTH_URL}/api/v1/auth/refresh`, { refreshToken })
+}
+
+/** Revoca el refresco en G7. Si falla, la sesión local se cierra igual. */
+export async function cerrarSesionRemota(refreshToken: string): Promise<void> {
+  try {
+    await api.post<void>(`${AUTH_URL}/api/v1/auth/logout`, { refreshToken })
+  } catch {
+    // Sin respuesta de G7: el refresco vence solo.
+  }
 }
 
 export function obtenerPerfil(): Promise<Perfil> {

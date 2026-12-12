@@ -7,7 +7,7 @@ vi.mock('./http', async (importOriginal) => ({
 }))
 
 import { api, ApiError } from './http'
-import { iniciarSesion } from './seguridad'
+import { iniciarSesion, type RespuestaLogin } from './seguridad'
 
 afterEach(() => vi.mocked(api.post).mockReset())
 
@@ -19,7 +19,7 @@ describe('iniciarSesion contra Seguridad (G7)', () => {
   it('envía el correo normalizado y la contraseña a POST /api/v1/auth/login', async () => {
     vi.mocked(api.post).mockResolvedValue({ accessToken: 'token-g7', tokenType: 'Bearer', expiresIn: 900 })
 
-    const sesion = await iniciarSesion('  Vendedor@Tienda.PE ', 'clave')
+    const sesion = (await iniciarSesion('  Vendedor@Tienda.PE ', 'clave')) as RespuestaLogin
 
     expect(sesion.accessToken).toBe('token-g7')
     expect(vi.mocked(api.post).mock.calls[0][0]).toMatch(/\/api\/v1\/auth\/login$/)
