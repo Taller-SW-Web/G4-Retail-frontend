@@ -41,14 +41,14 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[var(--color-surface-cloud)] p-6">
       <section className="grid w-full max-w-5xl overflow-hidden rounded-3xl border border-[var(--color-border-default)] bg-white shadow-xl lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="bg-[var(--color-surface-ink)] p-8 text-[var(--color-text-inverse)] lg:p-12">
+        <div className="bg-[var(--color-surface-ink)] px-8 py-6 text-[var(--color-text-inverse)] lg:p-12">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--color-accent-volt)]">Inka Athletics</p>
-          <h1 className="font-heading mt-4 text-5xl uppercase leading-none">Retail POS</h1>
-          <p className="mt-4 max-w-md text-base text-[var(--color-text-inverse)]/80">
+          <h1 className="font-heading mt-4 text-4xl uppercase lg:text-5xl leading-none">Retail POS</h1>
+          <p className="mt-4 hidden max-w-md text-base lg:block text-[var(--color-text-inverse)]/80">
             Gestiona ventas, stock y turnos del mostrador con una experiencia rápida y enfocada en el vendedor.
           </p>
 
-          <div className="mt-10 space-y-4 text-sm">
+          <div className="mt-10 hidden space-y-4 text-sm lg:block">
             <div className="rounded-2xl border border-[var(--color-border-inverse)] bg-[var(--color-surface-ink-soft)] p-4">
               <p className="font-semibold">Cobro rápido</p>
               <p className="mt-1 text-[var(--color-text-inverse)]/70">Consulta pedidos y termina pagos en segundos.</p>
