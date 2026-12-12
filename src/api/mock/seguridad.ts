@@ -16,6 +16,8 @@ import { ApiError } from '../http'
 
 export interface RespuestaLogin {
   accessToken: string
+  /** Refresco de un solo uso de G7. El mock no lo emite: su token dura un mes. */
+  refreshToken?: string
   tokenType: 'Bearer'
   /** Segundos de vigencia del token. */
   expiresIn: number

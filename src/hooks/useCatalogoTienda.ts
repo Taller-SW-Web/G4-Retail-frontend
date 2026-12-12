@@ -17,6 +17,9 @@ async function cargarCatalogo(): Promise<Product[]> {
   }
 }
 
+/** Cada cuánto se vuelve a pedir el catálogo, para ver los precios y el stock que cambie G6. */
+export const REFRESCO_CATALOGO_MS = 60_000
+
 /** Recupera el carrito guardado en el navegador si no hay una venta en curso. */
 function recuperarCarrito(catalogo: Product[]) {
   if (useCartStore.getState().items.length > 0) return
@@ -26,7 +29,8 @@ function recuperarCarrito(catalogo: Product[]) {
 
 /**
  * F2: catálogo de la tienda desde Retail (contrato §5.2), con los mismos SKU que valida la venta.
- * Se consulta solo con sesión; sin conexión usa la última copia local.
+ * Se consulta solo con sesión; sin conexión usa la última copia local. Con la pestaña a la vista se
+ * refresca cada minuto; si un refresco falla, se queda con lo último que se mostró.
  */
 export function useCatalogoTienda(autenticado: boolean): Product[] {
   const [productos, setProductos] = useState<Product[]>([])
@@ -39,8 +43,20 @@ export function useCatalogoTienda(autenticado: boolean): Product[] {
       setProductos(catalogo)
       recuperarCarrito(catalogo)
     })
+    const reloj = window.setInterval(() => {
+      if (document.hidden) return
+      void listarCatalogo().then(
+        (catalogo) => {
+          if (!vigente) return
+          setProductos(catalogo)
+          void guardarCatalogoCache(catalogo)
+        },
+        () => undefined,
+      )
+    }, REFRESCO_CATALOGO_MS)
     return () => {
       vigente = false
+      window.clearInterval(reloj)
     }
   }, [autenticado])
 

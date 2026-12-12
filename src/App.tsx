@@ -5,7 +5,7 @@ import { useCatalogoTienda } from './hooks/useCatalogoTienda'
 import { getCartSubtotal } from './lib/cart'
 import { saveCart } from './lib/cartStorage'
 import { filterProducts } from './lib/catalog'
-import { useAuthStore } from './store/authStore'
+import { mantenerSesionViva, useAuthStore } from './store/authStore'
 import { useCartStore } from './store/cart'
 import { ContingenciaProvider } from './context/ContingenciaContext'
 import type { Product } from './types'
@@ -18,6 +18,7 @@ export default function App() {
   // reloguearse solo por refrescar la pagina en medio de una atencion.
   useEffect(() => {
     void useAuthStore.getState().restaurarSesion()
+    return mantenerSesionViva()
   }, [])
 
   // F2: catálogo de la tienda desde Retail, con los mismos SKU que valida la venta.
@@ -26,9 +27,15 @@ export default function App() {
   const [category, setCategory] = useState('Todas')
   const cart = useCartStore((s) => s.items)
 
-  useEffect(() => {
-    saveCart(cart, window.localStorage)
-  }, [cart])
+  // Se guarda solo cuando el carrito cambia. Guardarlo al arrancar borraba la venta en curso al
+  // recargar, porque en ese momento todavía está vacío (RF-10).
+  useEffect(
+    () =>
+      useCartStore.subscribe((actual, anterior) => {
+        if (actual.items !== anterior.items) saveCart(actual.items, window.localStorage)
+      }),
+    [],
+  )
 
   const filteredProducts = useMemo(() => {
     return filterProducts(products, search, category)

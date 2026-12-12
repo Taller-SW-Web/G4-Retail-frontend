@@ -74,6 +74,19 @@ export class ApiError extends Error {
 let tokenActual: string | null = null
 let alPerderSesion: (() => void) | null = null
 
+/**
+ * Resultado de pedirle a Seguridad (G7) un token nuevo. `sin-respuesta` no es un rechazo: G7 está
+ * caído o dormido, así que la sesión se conserva y la operación se puede repetir.
+ */
+export type ResultadoRenovacion = 'renovada' | 'rechazada' | 'sin-respuesta'
+
+let renovarSesion: (() => Promise<ResultadoRenovacion>) | null = null
+
+/** RF-03: el store de sesión registra cómo renovar el token cuando el backend responde 401. */
+export function registrarRenovacion(accion: (() => Promise<ResultadoRenovacion>) | null): void {
+  renovarSesion = accion
+}
+
 /** El store de sesión registra aquí el token; así este módulo no depende de él y no hay ciclo. */
 export function definirToken(token: string | null): void {
   tokenActual = token
@@ -92,6 +105,7 @@ async function peticion<T>(
   ruta: string,
   cuerpo?: unknown,
   cabecerasExtra: CabecerasExtra = {},
+  reintento = false,
 ): Promise<T> {
   const esUrlAbsoluta = ruta.startsWith('http://') || ruta.startsWith('https://')
   const url = esUrlAbsoluta ? ruta : API_URL + ruta
@@ -123,6 +137,17 @@ async function peticion<T>(
   }
 
   if (respuesta.status === 401 && !esUrlAbsoluta) {
+    // El backend rechaza el token antes de procesar nada, así que repetir la petición es seguro.
+    const resultado = !reintento && renovarSesion ? await renovarSesion() : 'rechazada'
+    if (resultado === 'renovada') {
+      return peticion<T>(metodo, ruta, cuerpo, cabecerasExtra, true)
+    }
+    if (resultado === 'sin-respuesta') {
+      throw new ApiError(503, {
+        code: 'SEGURIDAD_NO_DISPONIBLE',
+        detail: 'Seguridad no respondió al renovar tu sesión. Espera unos segundos y vuelve a intentarlo.',
+      })
+    }
     definirToken(null)
     alPerderSesion?.()
   }
