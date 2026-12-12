@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react'
 import { consultarSalud, USA_MOCKS } from '../api/http'
 
 const INTERVALO_MS = 15_000
-const TIMEOUT_MS = 3_000
+const TIMEOUT_MS = 6_000
 
-/** RF-26. Detecta desconexión local y fallos del heartbeat de Retail. */
+/**
+ * RF-26. Detecta desconexión local y fallos del heartbeat de Retail. Un solo sondeo lento no cambia
+ * el POS a contingencia: hacen falta dos seguidos sin respuesta. Perder la red sí es inmediato.
+ */
 export function useEstadoConexion(): boolean {
   const [enLinea, setEnLinea] = useState(() => navigator.onLine)
 
@@ -16,10 +19,7 @@ export function useEstadoConexion(): boolean {
       if (!navigator.onLine || cancelarSondeo) return
 
       const controlador = new AbortController()
-      const temporizador = window.setTimeout(() => {
-        controlador.abort()
-        setEnLinea(false)
-      }, TIMEOUT_MS)
+      const temporizador = window.setTimeout(() => controlador.abort(), TIMEOUT_MS)
       const cancelar = () => {
         window.clearTimeout(temporizador)
         controlador.abort()
@@ -30,7 +30,6 @@ export function useEstadoConexion(): boolean {
       window.clearTimeout(temporizador)
       if (cancelarSondeo !== cancelar) return
       cancelarSondeo = null
-      if (controlador.signal.aborted) return
 
       fallos = disponible ? 0 : fallos + 1
       if (disponible || fallos >= 2) setEnLinea(disponible)

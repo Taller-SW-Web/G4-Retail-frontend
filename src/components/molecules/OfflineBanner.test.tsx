@@ -42,14 +42,17 @@ describe('Detección de conexión en el POS (RF-26)', () => {
     expect(screen.getByRole('status')).toBeTruthy()
   })
 
-  it('aborta un heartbeat sin respuesta y avisa al llegar a tres segundos', async () => {
+  it('aborta un heartbeat sin respuesta y avisa al segundo seguido', async () => {
     sondeo.mockImplementation((signal) => new Promise((_, rechazar) => {
       signal.addEventListener('abort', () => rechazar(signal.reason), { once: true })
     }))
     await act(async () => { render(<OfflineBanner />) })
 
-    await act(async () => { await vi.advanceTimersByTimeAsync(3_000) })
+    await act(async () => { await vi.advanceTimersByTimeAsync(6_000) })
     expect(sondeo.mock.calls[0]?.[0].aborted).toBe(true)
+    expect(screen.queryByRole('status')).toBeNull()
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000) })
     expect(screen.getByRole('status')).toBeTruthy()
   })
 })
