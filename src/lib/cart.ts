@@ -44,6 +44,19 @@ export function skuDeLinea(item: CartItem): string {
 }
 
 /**
+ * Precio por unidad con el que se cobra la línea: el calculado con promociones o, sin él, el de lista.
+ * La suma de las líneas debe ser el total cobrado; una venta sin conexión se concilia con Ventas así.
+ */
+export function precioDeCobro(
+  item: CartItem,
+  lineas: Record<string, { cantidad: number; precioFinal: number }>,
+): number {
+  const linea = lineas[skuDeLinea(item)]
+  if (!linea || linea.cantidad !== item.quantity) return item.product.price
+  return Math.round((linea.precioFinal / linea.cantidad) * 100) / 100
+}
+
+/**
  * Desglose tributario SUNAT (RF-12) con el precio de lista y **sin descuentos**: base imponible =
  * total / 1.18 e IGV = total - base.
  *
