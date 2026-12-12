@@ -2,7 +2,7 @@ import { IconAlertTriangle, IconLock, IconUser } from '@tabler/icons-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import CodigoAccesoForm from '../components/organisms/auth/CodigoAccesoForm'
 import Button from '../components/atoms/Button'
-import { USAR_AUTH_MOCK } from '../api/seguridad'
+import { URL_RECUPERACION, USAR_AUTH_MOCK } from '../api/seguridad'
 import { useAuthStore } from '../store/authStore'
 
 type LoginPageProps = {
@@ -98,6 +98,21 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
                     className="w-full rounded-lg border border-[var(--color-border-default)] bg-[var(--color-surface-cloud)] px-4 py-3 outline-none transition focus:border-[var(--color-accent-signal)] focus:ring-2 focus:ring-[var(--color-accent-signal-soft)]"
                   />
                 </label>
+
+                {/* RF-01 (frontend 7): la recuperación es de G7; aquí solo se abre su pantalla con canal RETAIL. */}
+                {!USAR_AUTH_MOCK && URL_RECUPERACION && (
+                  <p className="-mt-2 text-right text-sm">
+                    <a
+                      href={URL_RECUPERACION}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[var(--color-accent-signal)] underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-signal-soft)]"
+                    >
+                      ¿Olvidaste tu contraseña?
+                      <span className="sr-only"> (se abre en otra pestaña)</span>
+                    </a>
+                  </p>
+                )}
 
                 {error && (
                   <p
