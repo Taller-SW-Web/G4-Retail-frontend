@@ -83,7 +83,7 @@ export default function QuickCustomerModal({
         email: email.trim(),
         telefono,
       })
-      onAsociado(aClienteVenta(creado))
+      onAsociado(aClienteVenta(creado, numeroDocumento))
     } catch (fallo) {
       if (fallo instanceof ApiError && fallo.status === 409) setDuplicado(true)
       else setError(mensajeDe(fallo))
@@ -95,7 +95,7 @@ export default function QuickCustomerModal({
     setGuardando(true)
     setError(null)
     try {
-      onAsociado(aClienteVenta(await buscarCliente(tipoDocumento, numeroDocumento)))
+      onAsociado(aClienteVenta(await buscarCliente(tipoDocumento, numeroDocumento), numeroDocumento))
     } catch (fallo) {
       setError(mensajeDe(fallo))
       setGuardando(false)

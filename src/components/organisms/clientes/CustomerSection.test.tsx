@@ -139,4 +139,25 @@ describe('CustomerSection — validación estricta RF-09', () => {
     const documentoAlta = Array.from(dialogo.querySelectorAll('input')).find((input) => input.value === '45678912')
     expect(documentoAlta?.readOnly).toBe(true)
   })
+
+  it('el cliente asociado conserva el DNI digitado aunque el padrón lo devuelva enmascarado (RF-07)', async () => {
+    vi.mocked(buscarCliente).mockResolvedValue({
+      clienteId: 'cli-g7',
+      tipoDocumento: 'DNI',
+      numeroDocumento: '*****234',
+      nombreCompleto: 'María Quispe Rojas',
+    })
+    const { onAsociarCliente } = montar()
+    escribir(/DNI del cliente/, '45781234')
+    fireEvent.click(botonBuscar())
+
+    await waitFor(() =>
+      expect(onAsociarCliente).toHaveBeenCalledWith({
+        id: 'cli-g7',
+        tipoDocumento: 'DNI',
+        numeroDocumento: '45781234',
+        nombre: 'María Quispe Rojas',
+      }),
+    )
+  })
 })
