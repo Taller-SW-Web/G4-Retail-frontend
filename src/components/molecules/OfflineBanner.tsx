@@ -53,7 +53,7 @@ export default function OfflineBanner() {
         Caja operando en efectivo con catálogo local.
         {pendientesCount > 0
           ? ` Hay ${pendientesCount} ${pendientesCount === 1 ? 'venta' : 'ventas'} en cola local.`
-          : ' Espera a que se restablezca la conexión antes de confirmar el cobro.'}
+          : ' Puedes vender en efectivo, sin cliente asociado y por menos de S/ 700: la venta se envía sola al volver la conexión.'}
       </Alert>
     )
   }
