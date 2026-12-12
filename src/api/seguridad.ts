@@ -8,6 +8,7 @@
  */
 import { api, USA_MOCKS, type Problema } from './http'
 import { loginSimulado, type RespuestaLogin } from './mock/seguridad'
+import { urlRecuperacion } from '../lib/recuperacion'
 
 const rawAuthUrl = import.meta.env.VITE_AUTH_URL?.trim()
 const AUTH_URL =
@@ -15,6 +16,8 @@ const AUTH_URL =
   (import.meta.env.DEV && typeof window !== 'undefined'
     ? window.location.origin
     : 'https://g7-auth-service.onrender.com')
+/** «¿Olvidaste tu contraseña?»: pantalla de recuperación de G7 con `canal=RETAIL`, o `null` si la URL configurada no es válida. */
+export const URL_RECUPERACION = urlRecuperacion(import.meta.env.VITE_G7_RECOVERY_URL, import.meta.env.DEV)
 /** Login simulado con usuarios semilla: solo en desarrollo, nunca con Seguridad (G7) real. */
 export const USAR_AUTH_MOCK =
   import.meta.env.VITE_USE_AUTH_MOCK === 'true' ||
